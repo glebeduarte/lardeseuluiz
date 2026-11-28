@@ -276,6 +276,8 @@ function ConsultaReserva({ rifa, guardadas, mensagem }: { rifa: RifaPublica; gua
 /* ───── Caixa do prêmio, no cabeçalho ───── */
 function CaixaPremio({ rifa }: { rifa: RifaPublica }) {
   const itens = (rifa.itens_premio ?? []).filter(Boolean);
+  // Rifa com vários números sorteados: cada item é um prêmio, na ordem do sorteio
+  const numerar = (rifa.qtd_sorteio ?? 1) > 1;
   return (
     <div className="rifa-premio" aria-label="O prêmio">
       <div className="rifa-premio__topo">
@@ -288,7 +290,7 @@ function CaixaPremio({ rifa }: { rifa: RifaPublica }) {
         <ul className="rifa-premio__itens">
           {itens.map((item, n) => ehTitulo(item)
             ? <li key={n} className="rifa-premio__grupo">{inlineWhats(item.trim(), `g${n}`)}</li>
-            : <li key={n}><Check size={18} aria-hidden="true" /><span>{inlineWhats(semMarcador(item), `i${n}`)}</span></li>)}
+            : <li key={n}>{numerar ? <span className="rifa-premio__num">{itens.slice(0, n + 1).filter((x) => !ehTitulo(x)).length}º</span> : <Check size={18} aria-hidden="true" />}<span>{inlineWhats(semMarcador(item), `i${n}`)}</span></li>)}
         </ul>
       )}
       <TextoWhats texto={rifa.descricao} className="rifa-premio__texto" />

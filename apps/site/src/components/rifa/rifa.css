@@ -107,6 +107,7 @@ body:has(.rifa-barra) .lsl-fazer-botao { bottom: 96px; }
 .rifa-premio__itens { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
 .rifa-premio__itens li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; font-size: 16px; font-weight: 600; color: #0f1f3d; }
 .rifa-premio__itens svg { flex: none; color: #176e69; margin-top: 1px; }
+.rifa-premio__num { flex: none; min-width: 34px; color: #176e69; font-weight: 800; font-variant-numeric: tabular-nums; }
 .rifa-premio__itens li strong { font-weight: 800; }
 .rifa-premio__itens em { font-weight: 500; color: #4a5568; }
 .rifa-premio__itens .rifa-premio__grupo { grid-column: 1 / -1; margin-top: 8px; font-size: 17px; font-weight: 700; color: #7a5200; }

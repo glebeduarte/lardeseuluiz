@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, MessageCircle, Plus, Search, Trash2, Undo2, Unlock, Trophy, UserPlus } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Copy, ExternalLink, MessageCircle, Plus, Search, Trash2, Undo2, Unlock, Trophy, UserPlus } from "lucide-react";
 import AppLayout from "@/components/app/AppLayout";
 import { CabecalhoPagina } from "@/compartilhado";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -709,9 +709,9 @@ function AbaConfigurar({ rifa, projetos, jaSorteados, atualizar }: { rifa: Rifa;
           </p>
         </div>
         <div className="grid sm:grid-cols-[1fr_220px] gap-3">
-          <div className="grid gap-2"><Label>O que o prêmio inclui (um item por linha)</Label>
-            <p className="text-xs text-muted-foreground -mt-1">Aceita a formatação do WhatsApp: *negrito*, _itálico_ e emojis. Uma linha só em *negrito* vira título de grupo.</p>
-            <Textarea rows={10} value={(f.prize_items ?? []).join("\n")} onChange={(e) => set("prize_items", e.target.value.split("\n"))} placeholder={"Corte\nTratamento\nMaquiagem"} /></div>
+          <div className="grid gap-2 content-start"><Label>Prêmios e itens ({(f.prize_items ?? []).filter((x) => x.trim()).length})</Label>
+            <p className="text-xs text-muted-foreground -mt-1">Um item por linha da lista, na ordem do sorteio. Aceita *negrito*, _itálico_ e emojis. Colar um texto com várias linhas cria um item por linha.</p>
+            <ListaItens itens={f.prize_items ?? []} onChange={(v) => set("prize_items", v)} /></div>
           <div className="grid gap-2 content-start"><Label>Valor do prêmio (opcional)</Label><Input value={f.prize_value ?? ""} onChange={(e) => set("prize_value", e.target.value)} placeholder="Ex.: Mais de R$ 1.000" /></div>
         </div>
         <div className="grid gap-2"><Label>Explicação para quem compra</Label>
@@ -783,4 +783,38 @@ function AbaConfigurar({ rifa, projetos, jaSorteados, atualizar }: { rifa: Rifa;
 /** Só a coordenação das rifas abre esta tela; vendedores são levados para a tela de venda. */
 export default function RifaGestao() {
   return <GuardaRifas><RifaGestaoConteudo /></GuardaRifas>;
+}
+
+/* ───── Lista de itens do prêmio: um campo por item ───── */
+function ListaItens({ itens, onChange }: { itens: string[]; onChange: (v: string[]) => void }) {
+  const lista = itens.length ? itens : [""];
+  const mudar = (i: number, v: string) => onChange(lista.map((x, n) => (n === i ? v : x)));
+  const mover = (i: number, d: number) => {
+    const j = i + d; if (j < 0 || j >= lista.length) return;
+    const v = [...lista]; [v[i], v[j]] = [v[j], v[i]]; onChange(v);
+  };
+  const tirar = (i: number) => onChange(lista.filter((_, n) => n !== i));
+  const colar = (i: number, e: React.ClipboardEvent<HTMLInputElement>) => {
+    const linhas = e.clipboardData.getData("text").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    if (linhas.length < 2) return;
+    e.preventDefault();
+    const v = [...lista]; if (lista[i].trim()) v.splice(i + 1, 0, ...linhas); else v.splice(i, 1, ...linhas); onChange(v);
+  };
+  return (
+    <div className="grid gap-2">
+      <ol className="grid gap-1.5">
+        {lista.map((item, i) => (
+          <li key={i} className="flex items-center gap-1.5">
+            <span className="w-7 shrink-0 text-right text-xs font-semibold text-muted-foreground tabular-nums">{i + 1}.</span>
+            <Input value={item} onChange={(e) => mudar(i, e.target.value)} onPaste={(e) => colar(i, e)} placeholder="Ex.: Kit com 10 marmitas fit da @cecimarmifit"
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const v = [...lista]; v.splice(i + 1, 0, ""); onChange(v); } }} />
+            <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)}><ArrowUp size={16} /></Button>
+            <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label="Descer" disabled={i === lista.length - 1} onClick={() => mover(i, 1)}><ArrowDown size={16} /></Button>
+            <Button type="button" variant="ghost" size="icon" className="shrink-0 text-destructive" aria-label="Remover" onClick={() => tirar(i)}><Trash2 size={16} /></Button>
+          </li>
+        ))}
+      </ol>
+      <Button type="button" variant="outline" className="justify-self-start" onClick={() => onChange([...lista, ""])}><Plus size={16} className="mr-1" />Adicionar item</Button>
+    </div>
+  );
 }
