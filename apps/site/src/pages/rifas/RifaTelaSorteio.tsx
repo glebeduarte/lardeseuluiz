@@ -122,6 +122,10 @@ function RifaTelaSorteioConteudo() {
   const numeroNaTela = fase === "girando" ? mostrando : final?.numero ?? null;
   const posicaoNaTela = fase === "girando" ? feitos + 1 : final?.posicao ?? feitos;
   const varios = qtd > 1;
+  // Cada item da lista de prêmios é o prêmio da posição de mesmo número (linhas só em *negrito* são títulos de grupo)
+  const premios = (rifa.prize_items ?? []).map((x) => x.trim()).filter((x) => x && !/^\*[^*]+\*$/.test(x)).map((x) => x.replace(/[*_~]/g, ""));
+  const premioDa = (pos: number) => (varios ? premios[pos - 1] ?? null : null);
+  const premioNaTela = numeroNaTela == null ? premioDa(feitos + 1) : premioDa(posicaoNaTela);
   const podeSortear = !acabou && concorrem.length > 0;
 
   return (
@@ -145,12 +149,14 @@ function RifaTelaSorteioConteudo() {
               <p className="sorteio__rotulo">Concorrem</p>
               <p className="sorteio__concorrem">{concorrem.length} <span>{concorrem.length === 1 ? "número pago" : "números pagos"}</span></p>
               {varios && <p className="sorteio__quantos">Serão sorteados {qtd} números, um por vez.</p>}
+              {!acabou && premioNaTela && <p className="sorteio__premio"><small>{ordinal(feitos + 1)} prêmio</small>{premioNaTela}</p>}
             </>
           ) : (
             <>
               <p className="sorteio__rotulo">{varios
                 ? `${fase === "girando" ? "Sorteando o" : ""} ${ordinal(posicaoNaTela)} número de ${qtd}`.trim()
                 : fase === "girando" ? "Sorteando" : "Número sorteado"}</p>
+              {premioNaTela && <p className="sorteio__premio"><small>{ordinal(posicaoNaTela)} prêmio</small>{premioNaTela}</p>}
               <p className={`sorteio__numero${fase === "girando" ? " sorteio__numero--girando" : ""}`}>{pad(numeroNaTela, rifa.total_numbers)}</p>
               {fase !== "girando" && final && (
                 <div className="sorteio__ganhador">
@@ -196,7 +202,7 @@ function RifaTelaSorteioConteudo() {
                     <li key={s.posicao} className={fase !== "girando" && final?.numero === s.numero ? "destaque" : ""}>
                       <i>{ordinal(s.posicao)}</i>
                       <b>{pad(s.numero, rifa.total_numbers)}</b>
-                      <span>{s.comprador ? nomeCurto(s.comprador) : "Sem pedido pago"}</span>
+                      <span>{s.comprador ? nomeCurto(s.comprador) : "Sem pedido pago"}{premioDa(s.posicao) && <em>{premioDa(s.posicao)}</em>}</span>
                     </li>
                   ))}
                 </ol>
