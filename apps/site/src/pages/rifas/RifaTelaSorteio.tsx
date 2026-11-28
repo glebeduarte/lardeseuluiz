@@ -45,7 +45,14 @@ function RifaTelaSorteioConteudo() {
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
+  const listaRef = useRef<HTMLOListElement | null>(null);
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
+  // A lista de prêmios acompanha o sorteio: mostra o próximo prêmio a sair
+  const qtdSorteados = data?.sorteados?.length ?? 0;
+  useEffect(() => {
+    const el = listaRef.current?.querySelector<HTMLElement>(`[data-pos="${qtdSorteados + 1}"]`) ?? listaRef.current?.lastElementChild as HTMLElement | null;
+    el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [qtdSorteados]);
 
   const rifa = data?.rifa;
   const pedidos = data?.pedidos ?? [];
@@ -193,38 +200,45 @@ function RifaTelaSorteioConteudo() {
         </section>
 
         <aside className="sorteio__vendedores">
-          {varios && (
+          {varios ? (
             <>
-              <h2>Sorteados <small>{feitos} de {qtd}</small></h2>
-              {sorteados.length === 0 ? <p className="sorteio__vazio sorteio__vazio--lista">Os números aparecem aqui, na ordem em que saírem.</p> : (
-                <ol className="sorteio__lista">
-                  {sorteados.map((s) => (
-                    <li key={s.posicao} className={fase !== "girando" && final?.numero === s.numero ? "destaque" : ""}>
-                      <i>{ordinal(s.posicao)}</i>
-                      <b>{pad(s.numero, rifa.total_numbers)}</b>
-                      <span>{s.comprador ? nomeCurto(s.comprador) : "Sem pedido pago"}{premioDa(s.posicao) && <em>{premioDa(s.posicao)}</em>}</span>
+              <h2>Prêmios <small>{feitos} de {qtd} sorteados</small></h2>
+              <ol className="sorteio__lista sorteio__premios" ref={listaRef}>
+                {Array.from({ length: Math.max(qtd, premios.length) }, (_, i) => i + 1).map((pos) => {
+                  const s = sorteados.find((x) => x.posicao === pos);
+                  const saiu = !!s && !(fase === "girando" && pos === feitos + 1);
+                  const proximo = !saiu && pos === feitos + 1 && !acabou;
+                  return (
+                    <li key={pos} data-pos={pos} className={saiu ? "sorteado" : proximo ? "proximo" : ""}>
+                      <i>{ordinal(pos)}</i>
+                      <span>
+                        {premioDa(pos) ?? "Prêmio"}
+                        {saiu && s && <em><b>{pad(s.numero, rifa.total_numbers)}</b> {s.comprador ? nomeCurto(s.comprador) : "Sem pedido pago"}</em>}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </>
+          ) : (
+            <>
+              <h2>Quem vendeu</h2>
+              {porVendedor.lista.length === 0 && porVendedor.site === 0 ? (
+                <p className="sorteio__vazio">Nenhum número pago ainda.</p>
+              ) : (
+                <ul>
+                  {porVendedor.lista.map((v) => (
+                    <li key={v.nome} className={final?.vendedor === v.nome && fase !== "girando" ? "destaque" : ""}>
+                      <span>{v.nome}</span><b>{v.q}</b>
                     </li>
                   ))}
-                </ol>
+                  {porVendedor.site > 0 && (
+                    <li className={final && !final.vendedor && final.comprador && fase !== "girando" ? "destaque" : ""}><span>Pelo site</span><b>{porVendedor.site}</b></li>
+                  )}
+                </ul>
               )}
             </>
           )}
-          <h2>Quem vendeu</h2>
-          {porVendedor.lista.length === 0 && porVendedor.site === 0 ? (
-            <p className="sorteio__vazio">Nenhum número pago ainda.</p>
-          ) : (
-            <ul>
-              {porVendedor.lista.map((v) => (
-                <li key={v.nome} className={final?.vendedor === v.nome && fase !== "girando" ? "destaque" : ""}>
-                  <span>{v.nome}</span><b>{v.q}</b>
-                </li>
-              ))}
-              {porVendedor.site > 0 && (
-                <li className={final && !final.vendedor && final.comprador && fase !== "girando" ? "destaque" : ""}><span>Pelo site</span><b>{porVendedor.site}</b></li>
-              )}
-            </ul>
-          )}
-          <p className="sorteio__obrigado">Obrigado a cada pessoa que vendeu e comprou. Toda a arrecadação vai para o Lar de Seu Luiz.</p>
         </aside>
       </main>
     </div>
