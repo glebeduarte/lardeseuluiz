@@ -24,7 +24,7 @@
 .sorteio__concorrem { margin: 0; font: 700 clamp(64px, min(11vw, 18vh), 170px)/1 "Playfair Display", Georgia, serif; color: var(--ouro); font-variant-numeric: lining-nums; }
 .sorteio__concorrem span { display: block; margin-top: 12px; font: 500 clamp(20px, 2.4vw, 32px)/1.2 "DM Sans", sans-serif; color: #fff; }
 .sorteio__numero {
-  margin: 0; font: 900 clamp(90px, min(20vw, 30vh), 300px)/1 "Playfair Display", Georgia, serif; color: var(--ouro);
+  margin: 0; font: 900 clamp(80px, min(18vw, 24vh), 280px)/1 "Playfair Display", Georgia, serif; color: var(--ouro);
   font-variant-numeric: lining-nums tabular-nums; margin-bottom: 0;
 }
 .sorteio__numero--girando { color: #fff; opacity: .9; }
@@ -72,7 +72,7 @@
 .sorteio__premio {
   margin: 0 0 4px; max-width: 900px; padding: 12px 26px; border-radius: 22px; background: rgba(255,193,22,.14); border: 2px solid rgba(255,193,22,.5);
   font: 700 clamp(20px, min(2.6vw, 4.2vh), 38px)/1.25 "DM Sans", sans-serif; color: #fff;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  flex-shrink: 0;
 }
 .sorteio__premio small { display: block; margin-bottom: 4px; font-size: .55em; letter-spacing: .1em; text-transform: uppercase; color: var(--ouro); }
 .sorteio__lista em { display: block; font-style: normal; font-size: .72em; color: var(--claro); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -106,3 +106,6 @@
 .sorteio__premios li.sorteado { background: var(--ouro); color: var(--azul-escuro); }
 .sorteio__premios li.sorteado i { color: var(--azul-escuro); }
 .sorteio__premios li.proximo { outline: 2px solid var(--ouro); outline-offset: -2px; }
+
+/* Nada no centro encolhe até sumir: o número diminui pela altura da tela */
+.sorteio__centro > * { flex-shrink: 0; }
