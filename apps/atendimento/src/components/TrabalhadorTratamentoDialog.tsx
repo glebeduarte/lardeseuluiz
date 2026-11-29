@@ -99,12 +99,12 @@ export function TrabalhadorTratamentoDialog({ trigger }: Props) {
           dialogo_pendente: false,
           encaminhamento_maca: true,
           trabalhador: true,
-          outras_informacoes: `Trabalhador em tratamento (${t.email}).`,
+          outras_informacoes: `Voluntário em passe (${t.email}).`,
         })
         .select("id")
         .single();
       if (error) throw error;
-      toast.success("Trabalhador registrado como atendido. Selecione a maca.");
+      toast.success("Voluntário registrado como consulente. Escolha a maca.");
       setOpen(false);
       reset();
       navigate({ to: "/dialogo/$consulenteId/designar", params: { consulenteId: data.id } });
@@ -120,13 +120,13 @@ export function TrabalhadorTratamentoDialog({ trigger }: Props) {
       <DialogTrigger asChild>
         {trigger ?? (
           <Button variant="outline">
-            <HeartPulse className="h-4 w-4 mr-2" /> Trabalhador para tratamento
+            <HeartPulse className="h-4 w-4 mr-2" /> Voluntário para o passe
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Trabalhador para tratamento</DialogTitle>
+          <DialogTitle>Voluntário para o passe</DialogTitle>
           <DialogDescription>
             Selecione um trabalhador para registrá-lo como atendido e designá-lo a uma maca.
           </DialogDescription>
