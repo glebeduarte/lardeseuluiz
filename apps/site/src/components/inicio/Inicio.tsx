@@ -188,6 +188,26 @@ function PrimeiraVisita() {
     return () => { window.removeEventListener("scroll", aoRolar); window.removeEventListener("resize", aoRolar); cancelAnimationFrame(quadro); };
   }, [guiada, passoPx, curso]);
 
+  // Fora da rolagem guiada, a sanfona avança sozinha a cada 5s. Pausa com o mouse em cima,
+  // com o foco dentro dela ou com a aba oculta, e fica desligada com "reduzir movimento".
+  const reduzir = useReducedMotion();
+  const [pausada, setPausada] = useState({ mouse: false, foco: false });
+  const [abaVisivel, setAbaVisivel] = useState(() => typeof document === "undefined" || document.visibilityState === "visible");
+  useEffect(() => {
+    const ver = () => setAbaVisivel(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", ver);
+    return () => document.removeEventListener("visibilitychange", ver);
+  }, []);
+  const automatico = !guiada && !reduzir && !pausada.mouse && !pausada.foco && abaVisivel;
+  useEffect(() => {
+    if (!automatico) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      setAberto((a) => (a + 1) % PASSOS.length);
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [automatico, aberto]);
+
   const escolher = (i: number) => {
     const t = trilho.current;
     if (!guiada || !t || passoPx <= 0) { setAberto(i); return; }
@@ -210,7 +230,13 @@ function PrimeiraVisita() {
               <Link to="/atendimentos" className="ini-link">Saiba como funciona cada atendimento <ArrowRight size={18} /></Link>
             </div>
           </div>
-          <ol className="ini-sanfona">
+          <ol
+            className="ini-sanfona"
+            onMouseEnter={() => setPausada((p) => ({ ...p, mouse: true }))}
+            onMouseLeave={() => setPausada((p) => ({ ...p, mouse: false }))}
+            onFocus={() => setPausada((p) => ({ ...p, foco: true }))}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPausada((p) => ({ ...p, foco: false })); }}
+          >
             {PASSOS.map((p, i) => (
               <li key={p.nome} className={`ini-sanfona__item ini-tom-${i}${aberto === i ? " ini-sanfona__item--aberto" : ""}`}>
                 <button type="button" className="ini-sanfona__botao" aria-expanded={aberto === i} onClick={() => escolher(i)}>
