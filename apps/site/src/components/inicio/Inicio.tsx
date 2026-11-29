@@ -687,24 +687,43 @@ function Estudos() {
 }
 
 /* ───────── 7. Voluntariado ───────── */
-const SolComMuda = () => (
-  <svg viewBox="0 0 400 400" className="ini-muda" aria-hidden="true">
-    <circle cx="200" cy="200" r="200" fill="#ffc116" />
-    <g fill="#c0392b">
-      <rect x="192" y="120" width="16" height="300" />
-      <path d="M200 250 C160 240 130 215 120 180 C160 185 190 210 200 250Z" />
-      <path d="M200 210 C240 200 268 175 278 140 C238 146 210 170 200 210Z" />
-      <path d="M200 175 C168 166 146 146 138 118 C170 122 192 142 200 175Z" />
-      <path d="M200 140 C226 132 244 114 250 90 C224 94 206 112 200 140Z" />
-    </g>
-  </svg>
-);
+// As folhas nascem no caule: cada uma cresce a partir do ponto em que encosta nele, de baixo para cima.
+const FOLHAS = [
+  { d: "M200 250 C160 240 130 215 120 180 C160 185 190 210 200 250Z", base: "200px 250px" },
+  { d: "M200 210 C240 200 268 175 278 140 C238 146 210 170 200 210Z", base: "200px 210px" },
+  { d: "M200 175 C168 166 146 146 138 118 C170 122 192 142 200 175Z", base: "200px 175px" },
+  { d: "M200 140 C226 132 244 114 250 90 C224 94 206 112 200 140Z", base: "200px 140px" },
+];
+
+function SolComMuda() {
+  const reduzir = useReducedMotion();
+  const folha: Variants = {
+    oculto: { scale: reduzir ? 1 : 0 },
+    visivel: (i: number) => ({ scale: 1, transition: { duration: reduzir ? 0 : 0.6, delay: reduzir ? 0 : 0.2 + i * 0.15, ease: EASE } }),
+  };
+  return (
+    <motion.svg viewBox="0 0 400 400" className="ini-muda" aria-hidden="true" initial="oculto" whileInView="visivel" viewport={VIEWPORT}>
+      <circle cx="200" cy="200" r="200" fill="#ffc116" />
+      <g fill="#c0392b">
+        <rect x="192" y="120" width="16" height="300" />
+        {FOLHAS.map((f, i) => (
+          <motion.path key={i} d={f.d} custom={i} variants={folha} style={{ transformBox: "view-box", transformOrigin: f.base }} />
+        ))}
+      </g>
+    </motion.svg>
+  );
+}
 
 function Voluntariar() {
-  const { revelarTitulo, abrirFoto, chegarCard, aparecer } = useEntradas();
+  const { revelarTitulo, aparecer } = useEntradas();
+  const reduzir = useReducedMotion();
+  // O sol (com o ramo) desce 10% enquanto a seção atravessa a tela.
+  const secao = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: secao, offset: ["start end", "end start"] });
+  const ySol = useTransform(scrollYProgress, [0, 1], ["0%", "10%"]);
   return (
-    <section className="ini-voluntario" aria-labelledby="ini-vol-t">
-      <div className="ini-voluntario__forma"><SolComMuda /></div>
+    <section ref={secao} className="ini-voluntario" aria-labelledby="ini-vol-t">
+      <motion.div className="ini-voluntario__forma" style={{ y: reduzir ? 0 : ySol }}><SolComMuda /></motion.div>
       <motion.div className="ini-voluntario__texto" {...aparecer()}>
         <motion.h2 id="ini-vol-t" className="ini-titulo" {...revelarTitulo}><Linhas texto="Ajude a manter a luz acesa" /></motion.h2>
         <p className="ini-corpo">
