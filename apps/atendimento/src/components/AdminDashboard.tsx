@@ -43,6 +43,7 @@ export function AdminDashboard() {
   const p = s.presencasHoje;
   const faltas = p.ausente + p.falta_justificada;
   const aguardando = Math.max(s.esperadosHoje - p.total, 0);
+  const futura = !ref.isToday && !ref.isPast;
   const tituloSessao = ref.isToday ? "Sessão de hoje" : ref.isPast ? "Última sessão" : "Próxima sessão";
 
   return (
@@ -86,9 +87,9 @@ export function AdminDashboard() {
         <div className="space-y-5">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <p className="font-['Playfair_Display'] text-5xl font-bold leading-none sm:text-6xl">
-              {p.presente}
+              {futura ? s.esperadosHoje : p.presente}
               <span className="mt-2 block font-sans text-lg font-medium opacity-90">
-                de {plural(s.esperadosHoje, "esperado", "esperados")} {ref.isToday ? "já chegaram" : "vieram"}
+                {ref.isToday ? `de ${plural(s.esperadosHoje, "esperado", "esperados")} já chegaram` : ref.isPast ? `de ${plural(s.esperadosHoje, "esperado", "esperados")} vieram` : "consulentes esperados"}
               </span>
             </p>
             {ref.isToday && (

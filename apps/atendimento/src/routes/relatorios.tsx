@@ -508,7 +508,7 @@ function RelatoriosPage() {
                     <it.icon className="hidden h-4 w-4 shrink-0 lg:block" aria-hidden />
                     <span className="text-left lg:flex-1">{it.label}</span>
                     {n !== undefined && (
-                      <span className={`min-w-7 rounded-full px-2 py-0.5 text-center text-[13px] font-semibold tabular-nums group-data-[state=active]:bg-white/20 ${n > 0 && it.alerta ? "bg-brand-red-muted text-destructive" : "bg-background text-muted-foreground"}`}>{n}</span>
+                      <span className={`min-w-7 rounded-full px-2 py-0.5 text-center text-[13px] font-semibold tabular-nums group-data-[state=active]:!bg-white/20 group-data-[state=active]:!text-white ${n > 0 && it.alerta ? "bg-brand-red-muted text-destructive" : "bg-background text-muted-foreground"}`}>{n}</span>
                     )}
                   </TabsTrigger>
                 );
