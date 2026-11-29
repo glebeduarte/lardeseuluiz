@@ -38,3 +38,8 @@ Fundação, cópia das bases, núcleo, login, migração de pessoas e site prime
 
 ## D08 · Dados pessoais fora do repositório (12/10/2026)
 Nenhum dado pessoal, cópia de banco, senha ou chave entra no Git. Cópias das bases ficam em armazenamento privado. O repositório é privado.
+
+## D09 · Financeiro com transparência (29/11/2026)
+O financeiro da Governança passa a ser um livro único de lançamentos (receitas, despesas e transferências), com contas e caixa, categorias, centros de custo, fornecedores e doadores, assinaturas recorrentes, contas a pagar e a receber, doações (anônima, livre ou vinculada, em dinheiro ou em bens), comprovantes, fechamento mensal com aprovação do Conselho Fiscal e auditoria de toda alteração.
+
+Regras, garantidas no banco: lançamento pago não se apaga, só se cancela com motivo; mês fechado não aceita inclusão nem alteração, e a reabertura exige motivo; a auditoria não pode ser editada. Editam: admin, gestão e quem tem a permissão de financeiro. Consultam também: a direção. O site recebe só o resumo por categoria dos meses fechados, sem nomes. As tabelas antigas `contributions` e `expenses` ficam sem uso.
