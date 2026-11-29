@@ -73,14 +73,13 @@ export function useVitrine(userId: string | undefined, tipoUsuario: string | nul
     staleTime: 60_000,
     queryFn: async () => {
       const tipo = tipoUsuario || 'frequentador';
-      const [cursosRes, matrRes, progRes, calRes, avisosRes] = await Promise.all([
+      const [cursosRes, matrRes, progRes, calRes] = await Promise.all([
         supabase.from('courses')
           .select('id, title, description, long_description, tagline, thumbnail_url, cover_url, category, audience, study_lines, enrollment_open, featured, featured_order, trailer_url, start_date, end_date, schedule, facilitator, estimated_duration_minutes, created_at, status')
           .eq('status', 'published'),
         supabase.from('enrollments').select('course_id, status').eq('user_id', userId!),
         supabase.from('lesson_progress').select('lesson_id, completed_at').eq('user_id', userId!).eq('completed', true),
         supabase.from('esde_calendar_entries').select('course_code, date_label, roteiro, tema, modulo, facilitador, tipo, sort_order'),
-        supabase.from('announcements').select('id, title, description, category, starts_at, created_at').eq('is_active', true).order('created_at', { ascending: false }).limit(3),
       ]);
       if (cursosRes.error) throw cursosRes.error;
 
@@ -167,7 +166,7 @@ export function useVitrine(userId: string | undefined, tipoUsuario: string | nul
         .sort((a, b) => +a.data - +b.data);
       const proximoEncontro = encontros.find((e) => e.matriculado) ?? null;
 
-      return { cursos, proximoEncontro, avisos: avisosRes.data ?? [] };
+      return { cursos, proximoEncontro };
     },
   });
 }

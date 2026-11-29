@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Search, ExternalLink, Loader2 } from 'lucide-react';
-import { PageHero } from '@/components/layout/PageHero';
+import { PaginaAluno } from '@/components/aluno/PaginaAluno';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -61,7 +61,7 @@ export default function BookCatalog() {
 
   return (
     <DashboardLayout>
-      <PageHero title="Biblioteca" description="Acervo de obras recomendadas para estudo e leitura." variant="student" />
+      <PaginaAluno titulo="Biblioteca" descricao="Acervo de obras recomendadas para estudo e leitura.">
       <div className="space-y-6">
         {/* Search + Author filter */}
         <div className="flex flex-col sm:flex-row gap-3">
@@ -180,6 +180,7 @@ export default function BookCatalog() {
           </>
         )}
       </div>
+      </PaginaAluno>
     </DashboardLayout>
   );
 }

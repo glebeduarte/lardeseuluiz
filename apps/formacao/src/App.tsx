@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
@@ -21,7 +21,6 @@ import StudentsPage from "./pages/admin/StudentsPage";
 import AdminsPage from "./pages/admin/AdminsPage";
 import EmailTemplatesPage from "./pages/admin/EmailTemplatesPage";
 import DashboardEditorPage from "./pages/admin/DashboardEditorPage";
-import AnnouncementsPage from "./pages/admin/AnnouncementsPage";
 import EsdeRegistration from "./pages/EsdeRegistration";
 import EsdeCalendar from "./pages/EsdeCalendar";
 import DialogoFraternoRegistration from "./pages/DialogoFraternoRegistration";
@@ -42,7 +41,6 @@ import AttendanceAdminPage from "./pages/admin/AttendanceAdminPage";
 import EsdeCalendarEditorPage from "./pages/admin/EsdeCalendarEditorPage";
 import AttendancePage from "./pages/AttendancePage";
 import MyAttendancePage from "./pages/MyAttendancePage";
-import AnnouncementsListPage from "./pages/AnnouncementsListPage";
 import { CadastroObrigatorio, TrocaSenhaObrigatoria } from "@/compartilhado";
 import { supabase as clienteLsl } from "@/integrations/supabase/client";
 import { ForcePasswordChangeGuard } from "./components/ForcePasswordChangeGuard";
@@ -83,7 +81,7 @@ const App = () => (
             <Route path="/my-account" element={<ProtectedRoute><PerfilUnico /></ProtectedRoute>} />
             <Route path="/biblioteca" element={<BookCatalog />} />
             <Route path="/minha-frequencia" element={<ProtectedRoute><MyAttendancePage /></ProtectedRoute>} />
-            <Route path="/avisos" element={<ProtectedRoute><AnnouncementsListPage /></ProtectedRoute>} />
+            <Route path="/avisos" element={<Navigate to="/dashboard" replace />} />
             
             {/* Admin Routes */}
             <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
@@ -94,7 +92,7 @@ const App = () => (
             <Route path="/admin/students" element={<ProtectedRoute><StudentsPage /></ProtectedRoute>} />
             
             <Route path="/admin/emails" element={<ProtectedRoute><EmailTemplatesPage /></ProtectedRoute>} />
-            <Route path="/admin/announcements" element={<ProtectedRoute><AnnouncementsPage /></ProtectedRoute>} />
+            <Route path="/admin/announcements" element={<Navigate to="/admin" replace />} />
             <Route path="/admin/library" element={<ProtectedRoute><LibraryPage /></ProtectedRoute>} />
             <Route path="/admin/assessments" element={<ProtectedRoute><AssessmentsPage /></ProtectedRoute>} />
             <Route path="/admin/assessments/new" element={<ProtectedRoute><AssessmentWizardPage /></ProtectedRoute>} />
