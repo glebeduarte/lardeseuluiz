@@ -68,7 +68,7 @@ export const Route = createFileRoute("/relatorios")({
   head: () => ({
     meta: [
       { title: "Relatórios de consulentes — Sistema de Macas" },
-      { name: "description", content: "Relatórios operacionais sobre consulentes: cadastros incompletos, distribuição por maca, voluntários, tratamento à distância e alertas sensíveis." },
+      { name: "description", content: "Relatórios operacionais sobre consulentes: cadastros incompletos, distribuição por maca, voluntários, passe à distância e alertas sensíveis." },
     ],
   }),
   component: () => (
@@ -364,7 +364,7 @@ function RelatoriosPage() {
     { key: "telefone", label: "Telefone", getValue: (r) => r.c.telefone ?? "" },
     { key: "nascimento", label: "Data de nascimento", getValue: (r) => r.c.data_nascimento ?? "" },
     { key: "trabalhador", label: "Voluntário", defaultOn: false, getValue: (r) => (r.c.trabalhador ? "Sim" : "Não") },
-    { key: "distancia", label: "Tratamento à distância", defaultOn: false, getValue: (r) => (r.c.tratamento_distancia ? "Sim" : "Não") },
+    { key: "distancia", label: "Passe à distância", defaultOn: false, getValue: (r) => (r.c.tratamento_distancia ? "Sim" : "Não") },
     { key: "conhece", label: "Conhece doutrina", defaultOn: false, getValue: (r) => sim(r.c.conhece_doutrina) },
     { key: "evangelho", label: "Evangelho no lar", defaultOn: false, getValue: (r) => sim(r.c.evangelho_no_lar) },
   ];
@@ -592,7 +592,7 @@ function RelatoriosPage() {
                           <TableCell className="text-emerald-800">{l.presente}</TableCell>
                           <TableCell>{l.distancia}</TableCell>
                           <TableCell className="text-destructive">{l.ausente}</TableCell>
-                          <TableCell className="text-amber-800">{l.justificada}</TableCell>
+                          <TableCell className="text-[#8a5a00]">{l.justificada}</TableCell>
                           <TableCell className="font-medium">{l.total}</TableCell>
                           <TableCell>{l.taxa}%</TableCell>
                         </TableRow>
@@ -602,7 +602,7 @@ function RelatoriosPage() {
                         <TableCell className="text-emerald-800">{totais.geral.presente}</TableCell>
                         <TableCell>{totais.geral.distancia}</TableCell>
                         <TableCell className="text-destructive">{totais.geral.ausente}</TableCell>
-                        <TableCell className="text-amber-800">{totais.geral.justificada}</TableCell>
+                        <TableCell className="text-[#8a5a00]">{totais.geral.justificada}</TableCell>
                         <TableCell>{totais.geral.total}</TableCell>
                         <TableCell>{totais.geral.taxa}%</TableCell>
                       </TableRow>
@@ -694,7 +694,7 @@ function RelatoriosPage() {
                           ) : (
                             <div className="flex flex-wrap gap-1">
                               {l.faltantes.map((iso) => (
-                                <Badge key={iso} variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">
+                                <Badge key={iso} variant="outline" className="bg-amber-100 text-[#8a5a00] border-amber-300">
                                   {fmtDia(iso)}
                                 </Badge>
                               ))}
@@ -750,7 +750,7 @@ function RelatoriosPage() {
                           <TableCell>
                             <div className="flex flex-wrap gap-1">
                               {faltando.map((f) => (
-                                <Badge key={f} variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">{f}</Badge>
+                                <Badge key={f} variant="outline" className="bg-amber-100 text-[#8a5a00] border-amber-300">{f}</Badge>
                               ))}
                             </div>
                           </TableCell>
@@ -778,7 +778,7 @@ function RelatoriosPage() {
                       <Link to="/consulentes/$id" params={{ id: c.id }} className="font-medium text-primary hover:underline">
                         {c.nome}
                       </Link>
-                      {c.trabalhador && <Badge variant="outline" className="text-[10px] bg-sky-100 text-sky-800 border-sky-300">Trab</Badge>}
+                      {c.trabalhador && <Badge variant="outline" className="border-0 bg-brand-blue-muted text-brand-blue-dark">Voluntário</Badge>}
                       {c.tratamento_distancia && <Badge variant="outline" className="text-[10px] bg-accent/20 text-accent-foreground border-accent">Dist</Badge>}
                       {c.telefone && <span className="text-xs text-muted-foreground ml-auto">{c.telefone}</span>}
                     </li>
@@ -808,9 +808,9 @@ function RelatoriosPage() {
         </TabsContent>
 
         <TabsContent value="distancia" className="space-y-6">
-          <SectionHeader title="Tratamento à distância" desc="Consulentes ativos com atendimento à distância." action={<ExportRelatorioButton filename="tratamento-distancia" columns={colsComMacas} rows={rel.distancia} />} />
+          <SectionHeader title="Passe à distância" desc="Consulentes ativos com atendimento à distância." action={<ExportRelatorioButton filename="tratamento-distancia" columns={colsComMacas} rows={rel.distancia} />} />
           {rel.distancia.length === 0 ? (
-            <EmptyMsg text="Ninguém em tratamento à distância." />
+            <EmptyMsg text="Ninguém em passe à distância." />
           ) : (
             <SimpleTable rows={rel.distancia.map(({ c, macas }) => ({ c, extra: macas.map((m) => m.nome).join(" · ") }))} extraLabel="Maca" />
           )}
@@ -851,7 +851,7 @@ function RelatoriosPage() {
                       {l.vagas <= 0 ? (
                         <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40">Lotada</Badge>
                       ) : l.pct >= 90 ? (
-                        <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">Próxima do limite</Badge>
+                        <Badge variant="outline" className="bg-amber-100 text-[#8a5a00] border-amber-300">Próxima do limite</Badge>
                       ) : (
                         <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-300">Com vagas</Badge>
                       )}
@@ -890,8 +890,8 @@ function RelatoriosPage() {
                         <div className="flex flex-wrap gap-1">
                           {c.ideias_suicidas && <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40"><AlertTriangle className="h-3 w-3 mr-1" />Ideias suicidas</Badge>}
                           {c.ideacao_criminosa && <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40">Ideação criminosa</Badge>}
-                          {c.uso_drogas && <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">Drogas</Badge>}
-                          {c.uso_alcool && <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">Álcool</Badge>}
+                          {c.uso_drogas && <Badge variant="outline" className="bg-amber-100 text-[#8a5a00] border-amber-300">Drogas</Badge>}
+                          {c.uso_alcool && <Badge variant="outline" className="bg-amber-100 text-[#8a5a00] border-amber-300">Álcool</Badge>}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -912,7 +912,7 @@ function NumeroCard({ label, value, detalhe, tom }: { label: string; value: numb
     verde: "text-emerald-700",
     vermelho: "text-destructive",
     azul: "text-foreground",
-    ambar: "text-amber-800",
+    ambar: "text-[#8a5a00]",
   };
   return (
     <div className="rounded-2xl border bg-card p-4">

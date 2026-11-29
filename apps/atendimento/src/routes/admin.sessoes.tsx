@@ -481,7 +481,7 @@ function SessaoDetalheDialog({
                 : "—"}
             </span>
             {data?.sessao?.admin_editado && (
-              <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300 gap-1">
+              <Badge variant="outline" className="bg-amber-100 text-[#8a5a00] border-amber-300 gap-1">
                 <ShieldAlert className="h-3 w-3" /> Editado pelo administrador
               </Badge>
             )}
@@ -656,7 +656,7 @@ function SessaoDetalheDialog({
                     </div>
                   )}
                   {p.admin_editado && (
-                    <div className="inline-flex items-center gap-1 text-amber-800 font-medium">
+                    <div className="inline-flex items-center gap-1 text-[#8a5a00] font-medium">
                       <ShieldAlert className="h-3 w-3" /> Editado pelo administrador
                     </div>
                   )}
@@ -750,7 +750,7 @@ function NovoAtendimentoButton() {
                     <span>{m.nome}</span>
                     <MacaCategoriaTag numero={m.numero} categoria={m.categoria} />
                   </div>
-                  <div className="text-[10px] uppercase text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {m.dia === "terca" ? "Terça-feira" : "Sábado"}
                   </div>
                 </div>

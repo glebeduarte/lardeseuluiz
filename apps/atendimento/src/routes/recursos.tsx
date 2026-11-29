@@ -216,7 +216,7 @@ function RecursosPage() {
         {/* Hero */}
         <section className="rounded-2xl border bg-card px-6 py-8 md:px-10 md:py-10 shadow-sm">
           <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-accent-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent/20 px-3 py-1 text-sm font-semibold text-accent-foreground">
               <Sparkles className="h-3 w-3" />
               Recursos e funcionalidades
             </span>
@@ -238,7 +238,7 @@ function RecursosPage() {
             {perfis.map((p) => (
               <div
                 key={p.title}
-                className="rounded-xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
+                className="rounded-3xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
               >
                 <div className={cn("w-11 h-11 rounded-lg flex items-center justify-center mb-3", ACCENT_ICON[p.accent])}>
                   <p.icon className="h-5 w-5" />
@@ -257,7 +257,7 @@ function RecursosPage() {
             {recursos.map((r) => (
               <div
                 key={r.title}
-                className="rounded-xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
+                className="rounded-3xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
               >
                 <div className="flex items-center gap-3 mb-3">
                   <div className={cn("w-11 h-11 rounded-lg flex items-center justify-center shrink-0", ACCENT_ICON[r.accent])}>
@@ -279,7 +279,7 @@ function RecursosPage() {
         </section>
 
         {/* Resumo / CTA */}
-        <section className="rounded-xl border bg-card p-6 md:p-8 shadow-sm">
+        <section className="rounded-3xl border bg-card p-6 md:p-8 shadow-sm">
           <div className="flex items-start gap-4 flex-wrap md:flex-nowrap">
             <div className="w-11 h-11 rounded-lg flex items-center justify-center bg-accent/20 text-accent-foreground shrink-0">
               <Sparkles className="h-5 w-5" />

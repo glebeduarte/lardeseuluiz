@@ -88,8 +88,8 @@ function LoginPage() {
               </Link>
             </p>
 
-            <div className="rounded-lg border border-amber-300 bg-amber-100 p-3 space-y-2">
-              <p className="text-sm text-amber-800">
+            <div className="rounded-3xl bg-brand-gold-muted p-3 space-y-2">
+              <p className="text-sm text-[#8a5a00]">
                 Use o mesmo e-mail e senha da plataforma do Lar de Seu Luiz (site, Formação e Atendimento usam uma conta só).
                 Primeiro acesso? Use "Esqueci minha senha" com o e-mail que você já usava aqui.
               </p>

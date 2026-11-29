@@ -349,7 +349,7 @@ function ListasDoDia() {
                                     {[a.naoVem ? "quinzenal, não vem hoje" : a.quinzenal ? "quinzenal" : null,
                                       a.ultima && !a.naoVem ? "última sessão" : null,
                                       a.distancia ? "à distância" : null,
-                                      a.trabalhador ? "trabalhador" : null,
+                                      a.trabalhador ? "voluntário" : null,
                                       a.faltouUltima && !a.naoVem ? "faltou na anterior" : null].filter(Boolean).join(" · ")}
                                   </span>
                                 )}
@@ -370,7 +370,7 @@ function ListasDoDia() {
                 </div>
                 ))}
               </div>
-              <p className="legenda-macas mt-3 text-[11px] text-[#4a5568]">Ficha: número da ficha que a pessoa recebeu. P presença · F falta. Sessão mostra qual será a de hoje no tratamento. Quadrado preenchido já foi lançado no sistema.</p>
+              <p className="legenda-macas mt-3 text-[11px] text-[#4a5568]">Ficha: número da ficha que a pessoa recebeu. P presença · F falta. Sessão mostra qual será a de hoje no ciclo de passe. Quadrado preenchido já foi lançado no sistema.</p>
             </>
           )}
         </Folha>

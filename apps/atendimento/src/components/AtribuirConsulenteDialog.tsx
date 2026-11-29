@@ -204,7 +204,7 @@ export function AtribuirConsulenteDialog({ macaId, macaNome, trigger }: Props) {
                     <div className="font-medium flex items-center gap-2">
                       {c.nome}
                       {c.dialogo_pendente && (
-                        <Badge variant="outline" className="text-xs bg-amber-100 text-amber-800 border-amber-300">Diálogo pendente</Badge>
+                        <Badge variant="outline" className="text-xs bg-amber-100 text-[#8a5a00] border-amber-300">Diálogo pendente</Badge>
                       )}
                     </div>
                     <div className="text-xs text-muted-foreground">{c.telefone}</div>
@@ -251,8 +251,8 @@ export function AtribuirConsulenteDialog({ macaId, macaNome, trigger }: Props) {
               </div>
             </div>
             {duplicatas.length > 0 && (
-              <div className="rounded-lg border border-amber-300 bg-amber-100 p-3 space-y-2">
-                <p className="text-sm font-medium text-amber-800">
+              <div className="rounded-3xl bg-brand-gold-muted p-3 space-y-2">
+                <p className="text-sm font-medium text-[#8a5a00]">
                   Encontramos {duplicatas.length === 1 ? "um cadastro parecido" : `${duplicatas.length} cadastros parecidos`}. Confira se não é a mesma pessoa:
                 </p>
                 <div className="space-y-1">

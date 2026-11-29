@@ -188,7 +188,7 @@ function RecepcaoIndex() {
                         </span>
                       )}
                       {c.dialogo_pendente && (
-                        <span className="text-amber-800">Diálogo pendente</span>
+                        <span className="text-[#8a5a00]">Diálogo pendente</span>
                       )}
                       {encerrado && (
                         <span className="inline-flex items-center gap-1 text-muted-foreground font-medium">
@@ -196,7 +196,7 @@ function RecepcaoIndex() {
                         </span>
                       )}
                       {proximoFim && (
-                        <span className="inline-flex items-center gap-1 text-amber-800 font-medium">
+                        <span className="inline-flex items-center gap-1 text-[#8a5a00] font-medium">
                           Próximo do término
                         </span>
                       )}
@@ -305,7 +305,7 @@ function RecepcaoIndex() {
                       "mt-1.5 inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold",
                       lotada
                         ? "bg-destructive/10 text-destructive border-destructive/40"
-                        : "bg-amber-100 text-amber-800 border-amber-300",
+                        : "bg-amber-100 text-[#8a5a00] border-amber-300",
                     )}
                   >
                     {lotada ? "Lotada" : "Quase cheia"}
@@ -320,7 +320,7 @@ function RecepcaoIndex() {
                     <span
                       className={cn(
                         "font-semibold tabular-nums",
-                        lotada ? "text-destructive" : quaseCheia ? "text-amber-800" : "text-foreground",
+                        lotada ? "text-destructive" : quaseCheia ? "text-[#8a5a00]" : "text-foreground",
                       )}
                     >
                       {m.ativos}/{m.lotacao_max}

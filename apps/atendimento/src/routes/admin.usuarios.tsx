@@ -212,7 +212,7 @@ function Usuarios() {
           {isAdmin && selected.size > 0 && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" disabled={resetting} className="border-amber-300 text-amber-800 hover:bg-amber-100 hover:text-amber-800">
+                <Button variant="outline" disabled={resetting} className="border-amber-300 text-[#8a5a00] hover:bg-amber-100 hover:text-[#8a5a00]">
                   {resetting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <KeyRound className="w-4 h-4 mr-2" />}
                   Resetar senha ({selected.size})
                 </Button>
@@ -417,7 +417,7 @@ function UserRow({ user: u, onToggle, zebra, selected, onSelect, onResetSenha, i
           <div className="inline-flex items-center gap-1">
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon" disabled={busy} title="Resetar senha" aria-label="Resetar senha" className="text-amber-800 hover:text-amber-800 hover:bg-amber-100 h-8 w-8">
+              <Button variant="ghost" size="icon" disabled={busy} title="Resetar senha" aria-label="Resetar senha" className="text-[#8a5a00] hover:text-[#8a5a00] hover:bg-amber-100 h-8 w-8">
                 <KeyRound className="w-4 h-4" />
               </Button>
             </AlertDialogTrigger>
@@ -511,7 +511,7 @@ function UserMobileCard({ user: u, onToggle, selected, onSelect, onResetSenha, i
           <div className="flex items-center gap-1 shrink-0">
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="icon" disabled={busy} title="Resetar senha" aria-label="Resetar senha" className="text-amber-800 hover:bg-amber-100 h-8 w-8">
+                <Button variant="ghost" size="icon" disabled={busy} title="Resetar senha" aria-label="Resetar senha" className="text-[#8a5a00] hover:bg-amber-100 h-8 w-8">
                   <KeyRound className="w-4 h-4" />
                 </Button>
               </AlertDialogTrigger>

@@ -371,7 +371,7 @@ function ConsulentesList() {
                           </Badge>
                         )}
                         {isEncaminhadoDialogo && (
-                          <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-amber-100 text-amber-800">
+                          <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-amber-100 text-[#8a5a00]">
                             Encaminhado para diálogo
                           </Badge>
                         )}
@@ -560,7 +560,7 @@ function ConsulentesList() {
                         </Badge>
                       )}
                       {isEncaminhadoDialogo && (
-                        <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-amber-100 text-amber-800">
+                        <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-amber-100 text-[#8a5a00]">
                           Encaminhado para diálogo
                         </Badge>
                       )}

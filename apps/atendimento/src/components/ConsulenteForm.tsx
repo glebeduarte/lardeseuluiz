@@ -249,14 +249,14 @@ export function ConsulenteFormFields({
             </p>
           </div>
           <div className="space-y-2 sm:col-span-2">
-            <Label>Trabalhador da casa?</Label>
+            <Label>Voluntário da casa?</Label>
             <div className="flex items-center gap-2">
               <Switch checked={f.trabalhador} onCheckedChange={(v) => set("trabalhador", v)} />
               <span className="text-sm text-muted-foreground">{f.trabalhador ? "Sim" : "Não"}</span>
             </div>
           </div>
           <div className="space-y-2 sm:col-span-2">
-            <Label>Tratamento à distância?</Label>
+            <Label>Passe à distância?</Label>
             <div className="flex items-center gap-2">
               <Switch checked={f.tratamento_distancia} onCheckedChange={(v) => set("tratamento_distancia", v)} />
               <span className="text-sm text-muted-foreground">{f.tratamento_distancia ? "Sim" : "Não"}</span>
@@ -481,8 +481,8 @@ function DuplicadosAviso({ nome, telefone }: { nome: string; telefone: string })
   if (!ativo || !data || data.length === 0) return null;
 
   return (
-    <div className="rounded-md border border-amber-300 bg-amber-100 p-3 space-y-2">
-      <p className="text-sm font-medium text-amber-800">
+    <div className="rounded-3xl bg-brand-gold-muted p-3 space-y-2">
+      <p className="text-sm font-medium text-[#8a5a00]">
         Já existe cadastro parecido — confirme antes de criar um novo.
       </p>
       <ul className="space-y-1">

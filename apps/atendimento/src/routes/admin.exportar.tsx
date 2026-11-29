@@ -215,7 +215,7 @@ function ExportarPage() {
       />
       <div className="space-y-6 max-w-3xl">
 
-      <div className="rounded-xl border bg-card p-6 shadow-sm">
+      <div className="rounded-3xl border bg-card p-6 shadow-sm">
         <div className="flex items-start gap-4">
           <div className="w-11 h-11 rounded-lg flex items-center justify-center bg-primary/10 text-primary shrink-0">
             <FileSpreadsheet className="h-5 w-5" />
@@ -230,15 +230,15 @@ function ExportarPage() {
               <li>Aba <strong>Sessões</strong> e <strong>Macas</strong> — dados de referência</li>
             </ul>
 
-            <div className="mt-5 rounded-lg border border-amber-300 bg-amber-100 p-4 space-y-2">
-              <div className="flex items-center gap-2 text-amber-800">
+            <div className="mt-5 rounded-3xl bg-brand-gold-muted p-4 space-y-2">
+              <div className="flex items-center gap-2 text-[#8a5a00]">
                 <ShieldAlert className="h-4 w-4" />
                 <span className="text-sm font-semibold">Dados sensíveis</span>
               </div>
-              <p className="text-xs text-amber-800">
+              <p className="text-xs text-[#8a5a00]">
                 Informe por que precisa desta exportação. O motivo fica registrado junto com seu nome e o horário.
               </p>
-              <Label htmlFor="justificativa" className="text-xs text-amber-800">
+              <Label htmlFor="justificativa" className="text-xs text-[#8a5a00]">
                 Motivo da exportação
               </Label>
               <Textarea
@@ -250,7 +250,7 @@ function ExportarPage() {
                 className="bg-card"
               />
               {!justificativaOk && justificativa.length > 0 && (
-                <p className="text-xs text-amber-800">Descreva com pelo menos 10 caracteres.</p>
+                <p className="text-xs text-[#8a5a00]">Descreva com pelo menos 10 caracteres.</p>
               )}
             </div>
 

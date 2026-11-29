@@ -251,7 +251,7 @@ function LancarSessao() {
                   {lancada ? (
                     <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-300">Lançada</Badge>
                   ) : (
-                    <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">Pendente</Badge>
+                    <Badge variant="outline" className="bg-amber-100 text-[#8a5a00] border-amber-300">Pendente</Badge>
                   )}
                 </div>
               </Card>
@@ -295,7 +295,7 @@ function SessaoGrupo({
                 </div>
               </div>
               {s.estado === "pendente" && (
-                <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300">Pendente</Badge>
+                <Badge variant="outline" className="bg-amber-100 text-[#8a5a00] border-amber-300">Pendente</Badge>
               )}
               {s.estado === "parcial" && (
                 <Badge variant="outline" className="bg-sky-100 text-sky-800 border-sky-300">Parcial</Badge>

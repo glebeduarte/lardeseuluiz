@@ -84,10 +84,10 @@ const diaLabel = (d?: string) => (d === "sabado" ? "Sábado" : d === "terca" ? "
 
 /** Como terminou cada passagem por uma maca. */
 function resultado(d: DesignacaoHist) {
-  if (d.status === "ativa") return { texto: "Em tratamento", cls: "bg-emerald-100 text-emerald-800 border-emerald-300" };
+  if (d.status === "ativa") return { texto: "Em passe", cls: "bg-emerald-100 text-emerald-800 border-emerald-300" };
   switch (d.closure_reason) {
     case "alta": return { texto: "Alta", cls: "bg-sky-100 text-sky-800 border-sky-300" };
-    case "encaminhamento_dialogo": return { texto: "Encaminhado ao diálogo", cls: "bg-amber-100 text-amber-800 border-amber-300" };
+    case "encaminhamento_dialogo": return { texto: "Encaminhado ao diálogo", cls: "bg-amber-100 text-[#8a5a00] border-amber-300" };
     case "falta": return { texto: "Saiu por faltas", cls: "bg-destructive/10 text-destructive border-destructive/30" };
     case "troca_maca": return { texto: "Trocou de maca", cls: "bg-muted text-muted-foreground border-border" };
     case "transferencia": return { texto: "Transferido", cls: "bg-muted text-muted-foreground border-border" };
@@ -228,7 +228,7 @@ function Ficha() {
   const darAlta = () => executar("dar_alta", {
     title: "Dar alta ao consulente?",
     description: ativa
-      ? "O tratamento na maca termina agora e o consulente passa para Alta. A ficha e o histórico continuam guardados."
+      ? "O passe na maca termina agora e o consulente passa para Alta. A ficha e o histórico continuam guardados."
       : "O consulente passa para Alta. A ficha e o histórico continuam guardados.",
     confirmLabel: "Dar alta",
     tone: "success",
@@ -242,12 +242,12 @@ function Ficha() {
     let aviso = false;
 
     if (etapa === "alta") {
-      titulo = "Tratamento concluído com alta";
+      titulo = "Passe concluído com alta";
       texto = <>Alta em {dataBR(c.alta_at)}{c.alta_por ? <> por {c.alta_por}</> : null}.</>;
       if (isDialogador) botoes.push(
         <Button key="reabrir" variant="outline" disabled={!!enviando} onClick={() => executar("reabrir", {
           title: "Reabrir o atendimento?",
-          description: "Use quando o consulente voltar e precisar de um novo tratamento. Depois de reabrir, escolha a maca.",
+          description: "Use quando o consulente voltar e precisar de um novo ciclo de passe. Depois de reabrir, escolha a maca.",
           confirmLabel: "Reabrir",
         })}>Reabrir atendimento</Button>,
       );
@@ -260,7 +260,7 @@ function Ficha() {
       texto = !ultima
         ? "O consulente foi cadastrado sem diálogo fraterno."
         : motivo === "alta"
-        ? "O médium encaminhou para alta. Converse com o consulente e dê a alta, ou continue o tratamento."
+        ? "O médium encaminhou para alta. Converse com o consulente e dê a alta, ou continue o passe."
         : motivo === "encaminhamento_dialogo"
         ? "O médium pediu um novo diálogo fraterno."
         : motivo === "falta"
@@ -337,7 +337,7 @@ function Ficha() {
       if (isDialogador) botoes.push(
         <Button key="encerrar" variant="ghost" className="text-muted-foreground" disabled={!!enviando} onClick={() => executar("encerrar_sem_alta", {
           title: "Encerrar sem alta?",
-          description: "Use quando o tratamento não vai continuar (desistência, mudança ou orientação da equipe). Fica registrado como encerrado sem alta.",
+          description: "Use quando o passe não vai continuar (desistência, mudança ou orientação da equipe). Fica registrado como encerrado sem alta.",
           confirmLabel: "Encerrar sem alta", tone: "warning",
         })}>Encerrar sem alta</Button>,
       );
@@ -389,8 +389,8 @@ function Ficha() {
             </div>
             {passo.botoes.length > 0 && <div className="flex flex-wrap gap-2">{passo.botoes}</div>}
             <div className="flex flex-wrap gap-1.5 empty:hidden">
-              {c.trabalhador && <Badge variant="outline">Trabalhador da casa</Badge>}
-              {c.tratamento_distancia && <Badge variant="outline">Tratamento à distância</Badge>}
+              {c.trabalhador && <Badge variant="outline">Voluntário da casa</Badge>}
+              {c.tratamento_distancia && <Badge variant="outline">Passe à distância</Badge>}
               {c.frequencia === "quinzenal" && <Badge variant="outline">Quinzenal</Badge>}
             </div>
           </CardContent>
@@ -435,7 +435,7 @@ function Ficha() {
 const ETAPAS = [
   { id: "dialogo", nome: "Diálogo" },
   { id: "maca", nome: "Maca" },
-  { id: "tratamento", nome: "Tratamento" },
+  { id: "tratamento", nome: "Passe" },
   { id: "alta", nome: "Alta" },
 ] as const;
 
@@ -493,7 +493,7 @@ function Prorrogar({ desabilitado, aoConfirmar }: { desabilitado: boolean; aoCon
 
 function Recolhivel({ titulo, aberto = false, children }: { titulo: string; aberto?: boolean; children: ReactNode }) {
   return (
-    <details open={aberto} className="group rounded-xl border bg-card">
+    <details open={aberto} className="group rounded-3xl border bg-card">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 font-['Playfair_Display'] text-lg font-semibold [&::-webkit-details-marker]:hidden">
         {titulo}
         <ChevronDown className="h-5 w-5 text-muted-foreground transition-transform group-open:rotate-180" />
@@ -507,7 +507,7 @@ function Recolhivel({ titulo, aberto = false, children }: { titulo: string; aber
 const PRESENCA_STYLE: Record<string, { label: string; short: string; cls: string; dot: string }> = {
   presente: { label: "Presença", short: "P", cls: "border-emerald-300 bg-emerald-100 text-emerald-800", dot: "bg-emerald-500" },
   atendimento_distancia: { label: "Atendimento à distância", short: "D", cls: "border-sky-300 bg-sky-100 text-sky-800", dot: "bg-sky-500" },
-  falta_justificada: { label: "Falta justificada", short: "J", cls: "border-amber-300 bg-amber-100 text-amber-800", dot: "bg-amber-500" },
+  falta_justificada: { label: "Falta justificada", short: "J", cls: "border-amber-300 bg-amber-100 text-[#8a5a00]", dot: "bg-amber-500" },
   ausente: { label: "Falta", short: "F", cls: "border-destructive/40 bg-destructive/10 text-destructive", dot: "bg-destructive" },
   emergencia: { label: "Emergência", short: "E", cls: "border-purple-300 bg-purple-100 text-purple-800", dot: "bg-purple-500" },
 };
@@ -657,7 +657,7 @@ function FichaDialogo({ c, completo }: { c: ConsulenteFull; completo: boolean })
 function Bloco({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{rotulo}</dt>
+      <dt className="mb-1 text-[13px] text-muted-foreground">{rotulo}</dt>
       <dd>{children}</dd>
     </div>
   );

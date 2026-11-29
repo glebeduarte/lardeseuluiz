@@ -152,7 +152,7 @@ export function ExportRelatorioButton<T>({ filename, columns, rows, disabled, se
           </Button>
         </div>
         {sensivel && (
-          <p className="mt-2 text-[11px] text-amber-800">
+          <p className="mt-2 text-[11px] text-[#8a5a00]">
             Dados sensíveis: a exportação exige justificativa e fica registrada.
           </p>
         )}

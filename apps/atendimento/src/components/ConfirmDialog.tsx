@@ -48,7 +48,7 @@ const toneStyles: Record<Tone, { ring: string; iconBg: string; iconColor: string
   warning: {
     ring: "",
     iconBg: "bg-amber-100",
-    iconColor: "text-amber-800",
+    iconColor: "text-[#8a5a00]",
     button: "",
     Icon: AlertTriangle,
   },

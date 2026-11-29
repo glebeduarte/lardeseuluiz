@@ -191,7 +191,7 @@ function Designar() {
                       lotada
                         ? "bg-destructive/10 text-destructive border-destructive/40"
                         : quase
-                          ? "bg-amber-100 text-amber-800 border-amber-300"
+                          ? "bg-amber-100 text-[#8a5a00] border-amber-300"
                           : "bg-emerald-100 text-emerald-800 border-emerald-300"
                     }
                   >

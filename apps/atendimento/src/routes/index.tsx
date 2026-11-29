@@ -157,7 +157,7 @@ function Dashboard() {
               <Link
                 key={t.to}
                 to={t.to}
-                className="group flex flex-col gap-2.5 rounded-xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
+                className="group flex flex-col gap-2.5 rounded-3xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md"
               >
                 <div className={cn("w-11 h-11 rounded-lg flex items-center justify-center", ACCENT_ICON_BG[t.accent])}>
                   <t.icon className="h-5 w-5" />

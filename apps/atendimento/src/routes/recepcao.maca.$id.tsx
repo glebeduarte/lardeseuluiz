@@ -105,8 +105,8 @@ function MacaRecepcao() {
 
   const statusBadge = (p: string | null) => {
     if (p === "presente") return <Badge variant="outline" className="gap-1 bg-emerald-100 text-emerald-800 border-emerald-300"><Check className="h-3 w-3" />Presente</Badge>;
-    if (p === "ausente") return <Badge variant="outline" className="gap-1 bg-amber-100 text-amber-800 border-amber-300"><X className="h-3 w-3" />Falta</Badge>;
-    if (p === "falta_justificada") return <Badge variant="outline" className="gap-1 bg-amber-100 text-amber-800 border-amber-300"><X className="h-3 w-3" />Falta justificada</Badge>;
+    if (p === "ausente") return <Badge variant="outline" className="gap-1 bg-amber-100 text-[#8a5a00] border-amber-300"><X className="h-3 w-3" />Falta</Badge>;
+    if (p === "falta_justificada") return <Badge variant="outline" className="gap-1 bg-amber-100 text-[#8a5a00] border-amber-300"><X className="h-3 w-3" />Falta justificada</Badge>;
     if (p === "emergencia") return <Badge variant="destructive" className="gap-1"><AlertCircle className="h-3 w-3" />Emergência</Badge>;
     if (p === "atendimento_distancia") return <Badge variant="outline" className="gap-1 bg-sky-100 text-sky-800 border-sky-300"><Radio className="h-3 w-3" />À distância</Badge>;
     return <Badge variant="outline" className="bg-muted text-muted-foreground border-border">Aguardando</Badge>;
@@ -184,7 +184,7 @@ function MacaRecepcao() {
                       </Badge>
                     )}
                     {c?.dialogo_pendente && !inativo && (
-                      <Badge variant="outline" className="text-xs bg-amber-100 text-amber-800 border-amber-300">Diálogo pendente</Badge>
+                      <Badge variant="outline" className="text-xs bg-amber-100 text-[#8a5a00] border-amber-300">Diálogo pendente</Badge>
                     )}
                     {inativo && (
                       <Badge variant="outline" className="text-xs bg-muted text-muted-foreground border-border">
@@ -197,7 +197,7 @@ function MacaRecepcao() {
                       </Badge>
                     )}
                     {proximoFim && (
-                      <Badge variant="outline" className="text-xs bg-amber-100 text-amber-800 border-amber-300">
+                      <Badge variant="outline" className="text-xs bg-amber-100 text-[#8a5a00] border-amber-300">
                         Próximo do término
                       </Badge>
                     )}
