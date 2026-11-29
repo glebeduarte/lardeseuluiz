@@ -46,6 +46,7 @@ import AnnouncementsListPage from "./pages/AnnouncementsListPage";
 import { CadastroObrigatorio, TrocaSenhaObrigatoria } from "@/compartilhado";
 import { supabase as clienteLsl } from "@/integrations/supabase/client";
 import { ForcePasswordChangeGuard } from "./components/ForcePasswordChangeGuard";
+import InscricaoConfirmada from "./pages/InscricaoConfirmada";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, staleTime: 5 * 60 * 1000 } },
@@ -74,6 +75,7 @@ const App = () => (
             
             
             <Route path="/welcome" element={<ProtectedRoute><WelcomePage /></ProtectedRoute>} />
+            <Route path="/inscricao/confirmada/:cursoId" element={<InscricaoConfirmada />} />
             <Route path="/inscricao/curso/:id" element={<CourseRegistrationPage />} />
             <Route path="/inscricao/p/:slug" element={<PublicRegistrationPage />} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar, Clock, BookOpen, Users, Lock, Loader2, User } from 'lucide-react';
-import { enrollUserInCourse } from '@/lib/enrollments';
+import { enrollUserInCourse, ehEsde } from '@/lib/enrollments';
 import logo from '@/assets/logo-lar-seu-luiz.png';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -186,6 +186,10 @@ function RegistrationForm({ course }: { course: CourseData }) {
 
         if (enrollmentError) console.error('Enrollment error:', enrollmentError);
 
+        if (ehEsde(course.title)) {
+          navigate(`/inscricao/confirmada/${course.id}`, { state: { nome: fullName.trim(), email: email.trim(), contaNova: true } });
+          return;
+        }
         toast({
           title: 'Inscrição realizada com sucesso!',
           description: `Você foi inscrito no curso ${course.title}. Verifique seu e-mail para confirmar sua conta.`,
