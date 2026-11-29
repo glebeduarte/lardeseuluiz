@@ -5,7 +5,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { enrollUserInCourse, ehEsde } from '@/lib/enrollments';
+import { enrollUserInCourse, ehEsde, requisitosPendentes } from '@/lib/enrollments';
 import { useVitrine, type CursoVitrine } from '@/lib/vitrine';
 import { Cartaz, CartaoContinuar, Destaque, FaixaAoVivo, Fileira } from '@/components/aluno/Vitrine';
 
@@ -50,6 +50,8 @@ export default function Dashboard() {
   const inscrever = async (c: CursoVitrine) => {
     if (!user) return;
     setInscrevendo(c.id);
+    // Curso com pré-requisito não cumprido: abre a página do curso, que mostra o aviso
+    if ((await requisitosPendentes(c.id)).length) { setInscrevendo(null); return navigate(`/course/${c.id}`); }
     const { error } = await enrollUserInCourse(user.id, c.id);
     setInscrevendo(null);
     if (error) return toast({ title: 'Não foi possível fazer a inscrição', description: 'Tente de novo ou fale com a Secretaria de Formação.', variant: 'destructive' });

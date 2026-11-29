@@ -8,7 +8,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
-import { enrollUserInCourse, ehEsde } from '@/lib/enrollments';
+import { enrollUserInCourse, ehEsde, requisitosPendentes, tituloDosRequisitos } from '@/lib/enrollments';
+import { AvisoRequisitos } from '@/components/AvisoRequisitos';
 import { CARTAZ, NOME_CATEGORIA, imagem, imagemSrcSet, videoEmbed } from '@/lib/vitrine';
 import { getStudyLineLabel } from '@/components/StudyLineIcons';
 import { ArrowLeft, Check, ChevronDown, Lock, Play } from 'lucide-react';
@@ -47,6 +48,8 @@ export default function CoursePage() {
   const [assessments, setAssessments] = useState<any[]>([]);
   const [video, setVideo] = useState(false);
   const [inscrevendo, setInscrevendo] = useState(false);
+  const [requisitos, setRequisitos] = useState<string[]>([]);
+  const [pendentes, setPendentes] = useState<string[]>([]);
 
   useEffect(() => { if (id && user) carregar(); }, [id, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -72,6 +75,10 @@ export default function CoursePage() {
       setFeitas(new Set((progRes.data ?? []).map((p) => p.lesson_id)));
       setAssessments(avRes.data ?? []);
     } else {
+      // Pré-requisitos (ex.: ESDE III exige aprovação no ESDE I e no ESDE II)
+      const [req, pend] = await Promise.all([tituloDosRequisitos(id), requisitosPendentes(id)]);
+      setRequisitos(req);
+      setPendentes(pend.map((p) => p.title));
       // Ementa pública: só os títulos
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data: ementa } = await (supabase.rpc as any)('ementa_cursos', { p_curso: id });
@@ -90,6 +97,8 @@ export default function CoursePage() {
   const inscrever = async () => {
     if (!user || !course) return;
     setInscrevendo(true);
+    const pend = await requisitosPendentes(course.id);
+    if (pend.length) { setPendentes(pend.map((p) => p.title)); setInscrevendo(false); return; }
     const { error } = await enrollUserInCourse(user.id, course.id);
     setInscrevendo(false);
     if (error) return toast({ title: 'Não foi possível fazer a inscrição', description: 'Tente de novo ou fale com a Secretaria de Formação.', variant: 'destructive' });
@@ -148,6 +157,8 @@ export default function CoursePage() {
     ) : aulasEmOrdem[0] ? (
       <Link to={`/lesson/${aulasEmOrdem[0].id}`} className="aluno-botao aluno-botao--principal"><Play className="h-4 w-4 fill-current" />Rever o curso</Link>
     ) : null
+  ) : course.enrollment_open !== false && pendentes.length > 0 ? (
+    <button className="aluno-botao aluno-botao--principal" disabled>Inscrição não liberada</button>
   ) : course.enrollment_open !== false ? (
     <button className="aluno-botao aluno-botao--principal" onClick={inscrever} disabled={inscrevendo}>{inscrevendo ? 'Inscrevendo...' : 'Inscrever-se'}</button>
   ) : (
@@ -198,7 +209,10 @@ export default function CoursePage() {
                 {botaoPrincipal}
                 {course.trailer_url && <button className="aluno-botao aluno-botao--secundario" onClick={() => setVideo(true)}>Ver apresentação</button>}
               </div>
-              {!matriculado && course.enrollment_open !== false && <p className="mt-3 text-[13px] text-[#949494]">A inscrição vale na hora e é gratuita.</p>}
+              {!matriculado && requisitos.length > 0 && (
+                <div className="mt-5 max-w-[560px]"><AvisoRequisitos requisitos={requisitos} pendentes={pendentes} escuro /></div>
+              )}
+              {!matriculado && course.enrollment_open !== false && !pendentes.length && <p className="mt-3 text-[13px] text-[#949494]">A inscrição vale na hora e é gratuita.</p>}
             </div>
             {!fundo && capa && <img src={imagem(capa, 600, CARTAZ)} alt="" className="hidden md:block w-[280px] aspect-[4/5] object-cover rounded-lg shrink-0" />}
           </div>
