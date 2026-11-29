@@ -441,3 +441,8 @@
 .ini--home .ini-acoes__setas button { border-radius: 14px; }
 .ini--home .ini-visita__pontos span,
 .ini--home .ini-acoes__pontos button::before { border-radius: 3px; }
+
+/* ───────── Cor na home: teal só no ESDE; "Uma casa sem preço" em azul escuro ───────── */
+.ini--home .ini-casa__painel { background: var(--ini-azul-escuro); }
+.ini--home .ini-casa__dir .ini-corpo { color: #e6eefa; }
+.ini--home .ini-casa__frase cite { color: #c9d9ee; }
