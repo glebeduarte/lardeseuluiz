@@ -21,6 +21,8 @@
   --ini-raio: 24px;
   --ini-secao: clamp(80px, 11vw, 168px);
 }
+/* Na home, o respiro entre seções é menor. */
+.ini--home { --ini-secao: clamp(64px, 8vw, 120px); }
 .ini-pagina { background: var(--ini-chao); overflow-x: clip; }
 .site-root.ini-pagina { overflow: visible; overflow-x: clip; }
 .ini { color: var(--ini-tinta); font-family: var(--font-body); font-size: var(--ini-body); line-height: 1.6; }
@@ -124,6 +126,7 @@
 /* ───────── 3. Primeira visita ───────── */
 .ini-visita { padding: 0 var(--ini-gut) var(--ini-secao); }
 .ini-visita__trilho--guiado .ini-visita__palco { position: sticky; top: 84px; }
+.ini-visita__trilho--guiado { position: relative; }
 .ini-visita__trilho--guiado .ini-visita__intro { margin-bottom: 32px; }
 .ini-visita__trilho--guiado .ini-sanfona { height: min(500px, calc(100vh - 330px)); min-height: 380px; }
 .ini-sanfona__passo { font-size: var(--ini-small); font-weight: 600; opacity: .85; }
@@ -156,6 +159,7 @@
 .ini-semana { padding: var(--ini-secao) var(--ini-gut); background: var(--ini-papel); }
 .ini-semana__cabeca { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px 32px; margin-bottom: 44px; }
 .ini-semana__cabeca--segunda { margin-top: 112px; }
+.ini--home .ini-semana__cabeca--segunda { margin-top: var(--ini-secao); }
 .ini-semana__cabeca .ini-link { margin-top: 0; }
 .ini-semana__conta { font-size: 16px; color: var(--ini-suave); }
 .ini-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 40px 64px; }

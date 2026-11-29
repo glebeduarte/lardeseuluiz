@@ -137,43 +137,64 @@ function useRolagemGuiada() {
   return ativa;
 }
 
+// Quanto se rola (em fração da altura da janela) para avançar um passo na rolagem guiada.
+const PASSO_ROLAGEM = 0.55;
+// Depois que o 5º passo abre, a seção segura mais esta fração de um passo e então solta a rolagem.
+const FOLGA_FINAL = 0.35;
+const TOPO_PALCO = 84;
+
 function PrimeiraVisita() {
   const [aberto, setAberto] = useState(0);
   const guiada = useRolagemGuiada();
   const trilho = useRef<HTMLDivElement>(null);
   const palco = useRef<HTMLDivElement>(null);
+  // Altura do palco e da janela, medidas. O trilho tem a altura do palco mais o percurso dos passos,
+  // então ele acaba logo depois de o último passo abrir e não sobra área vazia embaixo.
+  const [medidas, setMedidas] = useState({ palco: 0, janela: 0 });
 
   useEffect(() => {
     if (!guiada) return;
+    const p = palco.current;
+    if (!p) return;
+    const atualizar = () => setMedidas({ palco: p.offsetHeight, janela: window.innerHeight });
+    atualizar();
+    const ro = new ResizeObserver(atualizar);
+    ro.observe(p);
+    window.addEventListener("resize", atualizar);
+    return () => { ro.disconnect(); window.removeEventListener("resize", atualizar); };
+  }, [guiada]);
+
+  const passoPx = medidas.janela * PASSO_ROLAGEM;
+  const curso = passoPx * (PASSOS.length - 1 + FOLGA_FINAL);
+
+  useEffect(() => {
+    if (!guiada || passoPx <= 0) return;
     let quadro = 0;
     const medir = () => {
       quadro = 0;
-      const t = trilho.current, p = palco.current;
-      if (!t || !p) return;
-      const curso = t.offsetHeight - p.offsetHeight;
-      if (curso <= 0) return;
-      const andou = Math.min(Math.max(-t.getBoundingClientRect().top + 84, 0), curso - 1);
-      setAberto(Math.floor((andou / curso) * PASSOS.length));
+      const t = trilho.current;
+      if (!t) return;
+      const andou = Math.min(Math.max(-t.getBoundingClientRect().top + TOPO_PALCO, 0), curso);
+      setAberto(Math.min(PASSOS.length - 1, Math.floor(andou / passoPx)));
     };
     const aoRolar = () => { if (!quadro) quadro = requestAnimationFrame(medir); };
     medir();
     window.addEventListener("scroll", aoRolar, { passive: true });
     window.addEventListener("resize", aoRolar);
     return () => { window.removeEventListener("scroll", aoRolar); window.removeEventListener("resize", aoRolar); cancelAnimationFrame(quadro); };
-  }, [guiada]);
+  }, [guiada, passoPx, curso]);
 
   const escolher = (i: number) => {
-    const t = trilho.current, p = palco.current;
-    if (!guiada || !t || !p) { setAberto(i); return; }
-    const curso = t.offsetHeight - p.offsetHeight;
-    const topo = t.getBoundingClientRect().top + window.scrollY - 84;
-    window.scrollTo({ top: topo + ((i + 0.5) / PASSOS.length) * curso, behavior: "smooth" });
+    const t = trilho.current;
+    if (!guiada || !t || passoPx <= 0) { setAberto(i); return; }
+    const topo = t.getBoundingClientRect().top + window.scrollY - TOPO_PALCO;
+    window.scrollTo({ top: topo + Math.min((i + 0.5) * passoPx, curso), behavior: "smooth" });
   };
 
   return (
     <section className="ini-visita" id="primeira-visita" aria-labelledby="ini-visita-t">
       <div ref={trilho} className={guiada ? "ini-visita__trilho ini-visita__trilho--guiado" : "ini-visita__trilho"}
-        style={guiada ? { height: `calc(100vh + ${PASSOS.length * 55}vh)` } : undefined}>
+        style={guiada && medidas.palco ? { height: medidas.palco + curso } : undefined}>
         <div ref={palco} className="ini-visita__palco">
           <div className="ini-visita__intro">
             <h2 id="ini-visita-t" className="ini-titulo">Sua primeira visita</h2>
