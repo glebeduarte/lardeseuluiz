@@ -110,194 +110,192 @@ function Sessoes() {
       .reverse();
   })();
 
+  const total = listaFiltrada.length;
+
   return (
     <>
       <CabecalhoPagina
         titulo="Atendimentos realizados"
         acoes={(isMedium || isAdmin) ? <NovoAtendimentoButton /> : undefined}
       />
-      <div className="space-y-6">
+      <div className="space-y-6 font-['DM_Sans',_var(--font-sans)]">
 
-      {isAdmin && (
-        <Card className="p-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs uppercase tracking-wide text-muted-foreground">Dia</span>
-          <div className="flex gap-1">
-            {([["todos", "Todos"], ["terca", "Terça"], ["sabado", "Sábado"]] as const).map(([v, label]) => (
-              <Button
-                key={v}
-                size="sm"
-                variant={diaFiltro === v ? "default" : "outline"}
-                onClick={() => setDiaFiltro(v)}
-              >
-                {label}
-              </Button>
+      {!isAdmin && (
+        <div className="rounded-3xl border bg-card p-5 text-[15px] text-muted-foreground">
+          Toque em "Novo atendimento" para abrir a chamada de uma das suas macas.
+        </div>
+      )}
+
+      {isAdmin && pendentes.length > 0 && (
+        <section className="rounded-3xl bg-brand-gold-muted p-5 sm:p-6" aria-labelledby="t-pendentes">
+          <div className="flex items-start gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-gold text-brand-blue-dark">
+              <ShieldAlert className="h-[18px] w-[18px]" />
+            </span>
+            <div>
+              <h2 id="t-pendentes" className="font-['Playfair_Display'] text-xl font-bold text-[#6b4600]">
+                {pendentes.length === 1 ? "1 dia sem chamada lançada" : `${pendentes.length} dias sem chamada lançada`}
+              </h2>
+              <p className="mt-1 text-[15px] text-[#6b4600]">
+                Esses dias de atendimento já passaram e ainda não têm nenhuma presença registrada.
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {pendentes.map((iso) => (
+              <span key={iso} className="rounded-full bg-card px-3.5 py-1.5 text-sm font-medium text-[#6b4600]">
+                {formatDataExtenso(iso)}
+              </span>
             ))}
           </div>
-          <div className="flex-1 min-w-[200px]">
-            <Input
-              value={buscaData}
-              onChange={(e) => setBuscaData(e.target.value)}
-              placeholder="Buscar data (ex.: 11/07/2026, 2026-07-11 ou julho)"
-              aria-label="Buscar atendimento por data"
-            />
+        </section>
+      )}
+
+      {isAdmin && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div role="group" aria-label="Dia de atendimento" className="flex w-max gap-1 rounded-full border bg-card p-1">
+            {([["todos", "Todos"], ["terca", "Terça"], ["sabado", "Sábado"]] as const).map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={diaFiltro === v}
+                onClick={() => setDiaFiltro(v)}
+                className={`min-h-10 rounded-full px-4 text-sm transition ${diaFiltro === v ? "bg-brand-blue-muted font-semibold text-brand-blue-dark" : "font-medium hover:bg-background"}`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          {(diaFiltro !== "todos" || buscaData) && (
-            <Button size="sm" variant="ghost" onClick={() => { setDiaFiltro("todos"); setBuscaData(""); }}>
-              Limpar
-            </Button>
-          )}
-          <span className="text-xs text-muted-foreground">
-            {listaFiltrada.length} atendimento{listaFiltrada.length === 1 ? "" : "s"}
+          <Input
+            value={buscaData}
+            onChange={(e) => setBuscaData(e.target.value)}
+            placeholder="Buscar por data ou mês, como 11/07 ou julho"
+            aria-label="Buscar atendimento por data"
+            className="h-12 rounded-full bg-card px-5 text-[15px] sm:max-w-sm"
+          />
+          <span className="text-sm text-muted-foreground sm:ml-auto">
+            {total === 1 ? "1 atendimento" : `${total} atendimentos`}
+            {(diaFiltro !== "todos" || buscaData) && (
+              <button
+                type="button"
+                className="ml-3 font-semibold text-primary underline-offset-4 hover:underline"
+                onClick={() => { setDiaFiltro("todos"); setBuscaData(""); }}
+              >
+                Limpar filtros
+              </button>
+            )}
           </span>
-        </Card>
+        </div>
       )}
 
       {isAdmin && isLoading && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy="true" aria-label="Carregando atendimentos">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-44 w-full rounded-xl" />
+        <div className="space-y-3" aria-busy="true" aria-label="Carregando atendimentos">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 w-full rounded-3xl" />
           ))}
         </div>
       )}
 
-      {isAdmin && !isLoading && listaFiltrada.length === 0 && (
-        <Card className="p-6 text-sm text-muted-foreground text-center">
-          Nenhum atendimento encontrado para este filtro.
-        </Card>
-      )}
-
-      {!isAdmin && (
-        <Card className="p-4 text-sm text-muted-foreground">
-          Use "Novo atendimento" para abrir o registro de presenças de uma das suas macas.
-        </Card>
-      )}
-
-      {isAdmin && pendentes.length > 0 && (
-        <Card className="p-4 space-y-3 border-amber-300 bg-amber-100">
-          <div className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-amber-800" />
-            <h2 className="text-lg font-semibold font-['Playfair_Display'] text-amber-800">
-              Pendentes de lançamento ({pendentes.length})
-            </h2>
-          </div>
-          <p className="text-xs text-amber-800">
-            Dias válidos de atendimento que já aconteceram e ainda não têm nenhuma presença lançada.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {pendentes.map((iso) => (
-              <Badge key={iso} variant="outline" className="bg-card border-amber-300 text-amber-800">
-                {formatDataExtenso(iso)}
-              </Badge>
-            ))}
-          </div>
-        </Card>
+      {isAdmin && !isLoading && total === 0 && (
+        <div className="rounded-3xl border border-dashed bg-card py-10 text-center text-[15px] text-muted-foreground">
+          {data?.length ? "Nenhum atendimento encontrado com esses filtros." : "Nenhum atendimento registrado ainda. Use \"Novo atendimento\" para lançar o primeiro."}
+        </div>
       )}
 
       <div className="space-y-8">
         {grouped.map(({ chave, label, sessoes }) => (
-          <div key={chave} className="space-y-3">
-            <h2 className="text-lg font-semibold font-['Playfair_Display'] text-foreground">
-              {label}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {sessoes.map((s) => {
+          <section key={chave} className="space-y-3" aria-label={label}>
+            <h2 className="font-['Playfair_Display'] text-2xl font-bold text-foreground">{label}</h2>
+            <ul className="overflow-hidden rounded-3xl border bg-card">
+              {sessoes.map((s, idx) => {
                 const presencas = (s.presencas ?? []) as { status: string }[];
-                const total = presencas.length;
-                const presentes = presencas.filter((p) => p.status === "presente").length;
-                const faltas = presencas.filter((p) => p.status === "ausente").length;
-                const justificadas = presencas.filter((p) => p.status === "falta_justificada").length;
-                const emerg = presencas.filter((p) => p.status === "emergencia").length;
-                const distancia = presencas.filter((p) => p.status === "atendimento_distancia").length;
+                const conta = (st: string) => presencas.filter((p) => p.status === st).length;
+                const tot = presencas.length;
+                const presentes = conta("presente");
+                const distancia = conta("atendimento_distancia");
+                const faltas = conta("ausente");
+                const justificadas = conta("falta_justificada");
+                const emerg = conta("emergencia");
+                const taxa = tot === 0 ? 0 : Math.round(((presentes + distancia) / tot) * 100);
                 const dataObj = new Date(s.data + "T00:00:00");
-                const diaSemana = dataObj.toLocaleDateString("pt-BR", { weekday: "long" });
                 const dataFmt = dataObj.toLocaleDateString("pt-BR");
+                const dia = dataObj.toLocaleDateString("pt-BR", { day: "numeric" });
+                const semana = dataObj.toLocaleDateString("pt-BR", { weekday: "long" });
+                const fora = !ATENDIMENTO_DATES_ISO.includes(s.data);
+                const partes = [
+                  { n: presentes, cor: "var(--brand-blue)" },
+                  { n: distancia, cor: "var(--brand-blue-light)" },
+                  { n: justificadas, cor: "var(--brand-gold)" },
+                  { n: faltas, cor: "#ff8a80" },
+                  { n: emerg, cor: "var(--brand-red)" },
+                ];
                 return (
-                  <Card
-                    key={s.id}
-                    onClick={() => setOpenId(s.id)}
-                    className="p-0 overflow-hidden cursor-pointer hover:shadow-md hover:border-primary/30 transition-shadow"
-                  >
-                    <div className="border-b bg-muted px-4 py-3 flex items-start justify-between gap-2">
-                      <div>
-                        <div className="font-['Playfair_Display'] text-foreground font-semibold text-lg">{dataFmt}</div>
-                        <div className="text-muted-foreground text-xs capitalize">{diaSemana}</div>
-                      </div>
+                  <li key={s.id} className={idx > 0 ? "border-t" : ""}>
+                    <div className="flex items-center gap-3 px-4 py-4 transition hover:bg-[#fafcff] sm:gap-5 sm:px-6">
+                      <button
+                        type="button"
+                        onClick={() => setOpenId(s.id)}
+                        className="flex min-w-0 flex-1 items-center gap-4 text-left sm:gap-6"
+                        aria-label={`Ver atendimento de ${dataFmt}`}
+                      >
+                        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand-blue-muted text-center leading-none text-brand-blue-dark">
+                          <span>
+                            <b className="block font-['Playfair_Display'] text-2xl">{dia}</b>
+                          </span>
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <strong className="text-base capitalize">{semana}</strong>
+                            <span className="text-sm text-muted-foreground">{diaLabelFromIso(s.data)}</span>
+                            {fora && (
+                              <span className="rounded-full bg-brand-red-muted px-2.5 py-0.5 text-xs font-semibold text-destructive">Fora do calendário</span>
+                            )}
+                            {tot === 0 && (
+                              <span className="rounded-full bg-brand-gold-muted px-2.5 py-0.5 text-xs font-semibold text-[#8a5a00]">Chamada não lançada</span>
+                            )}
+                          </span>
+                          {tot > 0 ? (
+                            <>
+                              <span className="mt-2 flex h-2.5 max-w-md overflow-hidden rounded-full bg-muted" aria-hidden>
+                                {partes.map((x, i) => x.n > 0 && <span key={i} style={{ width: `${(x.n / tot) * 100}%`, background: x.cor }} />)}
+                              </span>
+                              <span className="mt-1.5 block text-sm text-muted-foreground">
+                                {presentes} presentes
+                                {distancia > 0 && `, ${distancia} à distância`}
+                                {faltas + justificadas > 0 && `, ${faltas + justificadas} ${faltas + justificadas === 1 ? "falta" : "faltas"}`}
+                                {emerg > 0 && `, ${emerg} ${emerg === 1 ? "emergência" : "emergências"}`}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="mt-1.5 block text-sm text-muted-foreground">Nenhuma presença registrada.</span>
+                          )}
+                        </span>
+                        {tot > 0 && (
+                          <span className="hidden shrink-0 text-right sm:block">
+                            <b className="block text-2xl leading-tight">{taxa}%</b>
+                            <span className="text-xs text-muted-foreground">de {tot} registros</span>
+                          </span>
+                        )}
+                      </button>
                       {isAdmin && (
                         <Button
                           size="icon"
                           variant="ghost"
-                          className="h-8 w-8 text-destructive hover:text-destructive"
-                          onClick={(e) => { e.stopPropagation(); void excluir(s.id, dataFmt); }}
+                          className="h-11 w-11 shrink-0 rounded-full text-muted-foreground hover:bg-brand-red-muted hover:text-destructive"
+                          onClick={() => void excluir(s.id, dataFmt)}
                           title="Excluir atendimento"
-                          aria-label="Excluir atendimento"
+                          aria-label={`Excluir atendimento de ${dataFmt}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       )}
                     </div>
-                    <div className="p-4 space-y-3">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Badge variant="outline" className="text-[10px] uppercase tracking-wide">
-                          {diaLabelFromIso(s.data)}
-                        </Badge>
-                        {!ATENDIMENTO_DATES_ISO.includes(s.data) && (
-                          <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/40 text-[10px] gap-1">
-                            <ShieldAlert className="h-3 w-3" /> Fora do calendário
-                          </Badge>
-                        )}
-                        {total === 0 && (
-                          <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300 text-[10px]">
-                            Pendente de lançamento
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-2 gap-2 text-sm">
-                        <div className="bg-emerald-100 rounded-lg p-2 text-center">
-                          <div className="text-lg font-bold text-emerald-800">{presentes}</div>
-                          <div className="text-[10px] text-muted-foreground uppercase">Presentes</div>
-                        </div>
-                        <div className="bg-primary/10 rounded-lg p-2 text-center">
-                          <div className="text-lg font-bold text-primary">{total}</div>
-                          <div className="text-[10px] text-muted-foreground uppercase">Total</div>
-                        </div>
-                        {faltas > 2 && (
-                          <div className="bg-destructive/10 rounded-lg p-2 text-center">
-                            <div className="text-lg font-bold text-destructive">{faltas}</div>
-                            <div className="text-[10px] text-muted-foreground uppercase">Faltas</div>
-                          </div>
-                        )}
-                        {justificadas > 2 && (
-                          <div className="bg-amber-100 rounded-lg p-2 text-center">
-                            <div className="text-lg font-bold text-amber-800">{justificadas}</div>
-                            <div className="text-[10px] text-muted-foreground uppercase">Justificadas</div>
-                          </div>
-                        )}
-                        {distancia > 2 && (
-                          <div className="bg-sky-100 rounded-lg p-2 text-center">
-                            <div className="text-lg font-bold text-sky-800">{distancia}</div>
-                            <div className="text-[10px] text-muted-foreground uppercase">À distância</div>
-                          </div>
-                        )}
-                        {emerg > 2 && (
-                          <div className="bg-destructive/10 rounded-lg p-2 text-center">
-                            <div className="text-lg font-bold text-destructive">{emerg}</div>
-                            <div className="text-[10px] text-muted-foreground uppercase">Emergência</div>
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-xs text-muted-foreground text-center pt-1">
-                        Clique para ver detalhes
-                      </div>
-                    </div>
-                  </Card>
+                  </li>
                 );
               })}
-            </div>
-          </div>
+            </ul>
+          </section>
         ))}
-        {isAdmin && data?.length === 1 && (
-          <p className="text-sm text-muted-foreground">Nenhum atendimento registrado.</p>
-        )}
       </div>
 
       <SessaoDetalheDialog
@@ -323,7 +321,7 @@ function groupByMesAno(
     "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
     "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
   ];
-  const sorted = Array.from(map.entries()).sort((a, b) => (a[1] < b[1] ? 1 : -1));
+  const sorted = Array.from(map.entries()).sort((a, b) => (a[0] < b[0] ? 1 : -1));
   return sorted.map(([chave, sessoes]) => {
     const [ano, mes] = chave.split("-");
     return { chave, label: `${meses[parseInt(mes, 10) - 1]} de ${ano}`, sessoes };
