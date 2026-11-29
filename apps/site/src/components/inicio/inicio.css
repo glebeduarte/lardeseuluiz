@@ -92,9 +92,15 @@
   position: relative; overflow: hidden; border-radius: var(--ini-raio); background: var(--ini-papel);
   padding: clamp(28px, 4vw, 64px); display: flex; flex-direction: column; justify-content: flex-end; gap: 22px;
 }
-.ini-abertura__sol { position: absolute; width: 68%; aspect-ratio: 1; right: -22%; top: -24%; }
-.ini-abertura__logo { width: 72px; height: auto; position: relative; margin-bottom: auto; }
-.ini-abertura__cartao > *:not(.ini-abertura__sol) { position: relative; z-index: 1; }
+/* Brilho dourado atrás do título, no lugar do sol grande. */
+.ini-abertura__titulo { position: relative; isolation: isolate; }
+.ini-abertura__brilho {
+  position: absolute; z-index: -1; left: -12%; top: 50%; width: 80%; aspect-ratio: 1; transform: translateY(-50%);
+  border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--ini-ouro) 25%, transparent) 0%, transparent 70%);
+  filter: blur(60px); pointer-events: none;
+}
+.ini-abertura__cartao > * { position: relative; z-index: 1; }
+.ini-abertura__foto img { top: -8%; height: 108%; will-change: transform; }
 .ini-abertura__cartao h1 { color: var(--ini-azul-escuro); max-width: 9ch; position: relative; }
 .ini-abertura__frase { font-size: 19px; line-height: 1.55; max-width: 40ch; color: var(--ini-tinta); }
 .ini-abertura__acoes { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -304,8 +310,6 @@
   .ini-abertura { grid-template-columns: 1fr; padding: 80px 12px 0; gap: 0; min-height: 0; }
   .ini-abertura__foto { order: 0; min-height: 0; height: 44svh; }
   .ini-abertura__cartao { margin-top: -28px; padding: 28px 22px 24px; gap: 18px; }
-  .ini-abertura__sol { width: min(48%, 240px); right: -14%; top: -12%; }
-  .ini-abertura__logo { width: 56px; margin-bottom: 8px; }
   .ini-abertura__acoes .ini-botao { width: 100%; }
   .ini-agora { align-self: stretch; }
   .ini-convite__texto { text-align: left; font-size: 24px; }

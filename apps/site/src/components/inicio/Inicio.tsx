@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
 import { ArrowLeft, ArrowRight, MapPin, MessageCircle, Mail, Instagram, Youtube } from "lucide-react";
 import { hojeISO, MESES, usePalestras, useProjetos, type Palestra } from "@/lib/site-dados";
 import { SEMANA, diaDeHojeNoLar, useSituacaoDaCasa } from "./agenda-casa";
-import logoLSL from "@/assets/logo-lsl.png";
 import jardim from "@/assets/hero-bg.jpg";
 
 // Página inicial do site. A forma que conduz tudo é o sol dourado do logo do Lar:
@@ -60,15 +59,20 @@ function Abertura({ palestras }: { palestras: Palestra[] }) {
   const situacao = useSituacaoDaCasa(palestras);
   const aberta = situacao.tipo === "aberta";
   const reduzir = useReducedMotion();
+  // Parallax leve na foto: ela desce até 8% enquanto a abertura sai da tela.
+  const secao = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: secao, offset: ["start start", "end start"] });
+  const yFoto = useTransform(scrollYProgress, [0, 1], ["0%", "8%"]);
   return (
-    <section className="ini-abertura" aria-labelledby="ini-titulo">
+    <section ref={secao} className="ini-abertura" aria-labelledby="ini-titulo">
       <div className="ini-abertura__foto">
-        <img src={jardim} alt="O jardim do Lar de Seu Luiz, com palmeiras e a casa ao fundo, numa tarde de sol" width={1920} height={1080} />
+        <motion.img style={{ y: reduzir ? 0 : yFoto }} src={jardim} alt="O jardim do Lar de Seu Luiz, com palmeiras e a casa ao fundo, numa tarde de sol" width={1920} height={1080} />
       </div>
       <motion.div className="ini-abertura__cartao" initial={{ opacity: 0, y: reduzir ? 0 : 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduzir ? 0 : 0.6, ease: EASE }}>
-        <span className="ini-sol ini-abertura__sol" aria-hidden="true" />
-        <img src={logoLSL} alt="Lar de Seu Luiz" className="ini-abertura__logo" width={72} height={88} />
-        <h1 id="ini-titulo" className="ini-display">Venha como você&nbsp;é.</h1>
+        <div className="ini-abertura__titulo">
+          <span className="ini-abertura__brilho" aria-hidden="true" />
+          <h1 id="ini-titulo" className="ini-display">Venha como você&nbsp;é.</h1>
+        </div>
         <p className="ini-abertura__frase">
           O Lar de Seu Luiz é uma casa espiritualista na Colônia do Pium, em Nísia Floresta/RN.
           Acolhimento, passe e estudo para todos, sempre de graça.
