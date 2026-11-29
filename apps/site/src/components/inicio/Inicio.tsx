@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
 import { ArrowLeft, ArrowRight, MapPin, MessageCircle, Mail, Instagram, Youtube } from "lucide-react";
 import { hojeISO, MESES, usePalestras, useProjetos, type Palestra } from "@/lib/site-dados";
-import { SEMANA, diaDeHojeNoLar, useSituacaoDaCasa } from "./agenda-casa";
+import { SEMANA, diaDeHojeNoLar, useSituacaoDaCasa, type Trabalho } from "./agenda-casa";
 import jardim from "@/assets/hero-bg.jpg";
 
 // Página inicial do site. A forma que conduz tudo é o sol dourado do logo do Lar:
@@ -248,6 +248,38 @@ const horaBonita = (h: string) => {
 
 const DIA_CURTO: Record<string, string> = { DOM: "Dom", SEG: "Seg", TER: "Ter", QUA: "Qua", QUI: "Qui", SEX: "Sex", SAB: "Sáb", "SÁB": "Sáb" };
 
+// Próximo encontro a partir do dia de hoje, só pela grade da semana (usado quando a situação da casa não indica um).
+function proximoPelaSemana(hoje: number): Trabalho | null {
+  for (let n = 0; n < 7; n++) {
+    const dia = (hoje + n) % 7;
+    const t = SEMANA.filter((x) => x.dia === dia && !x.sabado).sort((a, b) => a.inicio - b.inicio)[0];
+    if (t) return t;
+  }
+  return SEMANA[0] ?? null;
+}
+
+const primeiraMaiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function ProximoEncontro({ palestras }: { palestras: Palestra[] }) {
+  const situacao = useSituacaoDaCasa(palestras);
+  const surgir = useSurgir();
+  const agora = situacao.tipo === "aberta" || situacao.tipo === "online";
+  const t = situacao.trabalho ?? proximoPelaSemana(diaDeHojeNoLar());
+  if (!t) return null;
+  const quando = agora ? "hoje" : situacao.tipo === "fechada" ? situacao.quando : "";
+  const dia = quando === "hoje" || quando === "amanhã" ? primeiraMaiuscula(quando) : t.rotuloDia.split(",")[0];
+  return (
+    <motion.div className={`ini-destaque${agora ? " ini-destaque--agora" : ""}`} {...surgir()}>
+      <span className="ini-destaque__selo">{agora ? "Acontecendo agora" : "Próximo encontro"}</span>
+      <div className="ini-destaque__quando">
+        <span className="ini-destaque__dia">{dia}</span>
+        <span className="ini-destaque__hora">{t.horario}</span>
+      </div>
+      <strong className="ini-destaque__nome">{t.nome}</strong>
+    </motion.div>
+  );
+}
+
 function Semana({ palestras }: { palestras: Palestra[] }) {
   const hoje = diaDeHojeNoLar();
   const surgir = useSurgir();
@@ -258,6 +290,7 @@ function Semana({ palestras }: { palestras: Palestra[] }) {
         <motion.h2 id="ini-semana-t" className="ini-titulo" {...surgir()}>A semana da casa</motion.h2>
         <span className="ini-semana__conta">{SEMANA.length} encontros, todos gratuitos</span>
       </div>
+      <ProximoEncontro palestras={palestras} />
       <motion.ul className="ini-lista" {...lista}>
         {SEMANA.map((t, i) => (
           <motion.li key={t.id} className="ini-lista__item" {...item(i)}>

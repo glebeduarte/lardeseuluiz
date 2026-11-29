@@ -185,6 +185,27 @@
 .ini-lista__linha span { white-space: nowrap; font-weight: 700; color: var(--ini-azul); font-size: 17px; }
 .ini-lista__item p { margin-top: 6px; font-size: 16px; color: var(--ini-suave); line-height: 1.55; max-width: 46ch; }
 
+/* Cartão do próximo encontro, acima da lista da semana. */
+.ini-destaque {
+  display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 16px 32px;
+  margin-bottom: 48px; padding: clamp(22px, 3vw, 36px) clamp(22px, 3.4vw, 44px);
+  border-radius: var(--ini-raio); background: var(--ini-azul-escuro); color: #fff;
+}
+.ini-destaque__selo {
+  justify-self: start; display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px;
+  background: var(--ini-ouro); color: var(--ini-tinta); font-weight: 700; font-size: 15px; white-space: nowrap;
+}
+.ini-destaque--agora .ini-destaque__selo::before {
+  content: ""; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--ini-tinta); animation: ini-pulso 2.6s ease-in-out infinite;
+}
+.ini-destaque__quando { display: flex; flex-direction: column; line-height: 1.2; }
+.ini-destaque__dia { font-family: var(--font-display); font-size: var(--ini-lead); font-weight: 700; }
+.ini-destaque__hora { color: var(--ini-ouro); font-weight: 700; font-size: 17px; margin-top: 4px; }
+.ini-destaque__nome { font-family: var(--font-display); font-size: var(--ini-lead); font-weight: 600; line-height: 1.25; }
+@media (max-width: 900px) {
+  .ini-destaque { grid-template-columns: 1fr; gap: 12px; margin-bottom: 36px; }
+}
+
 /* ───────── 5. Ações sociais ───────── */
 .ini-acoes { padding: var(--ini-secao) 0; }
 .ini-acoes__cabeca { padding: 0 var(--ini-gut); display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 40px; }
