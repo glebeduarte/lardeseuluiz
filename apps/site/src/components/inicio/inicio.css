@@ -460,3 +460,13 @@
 .ini--home .ini-casa__painel { background: var(--ini-azul-escuro); }
 .ini--home .ini-casa__dir .ini-corpo { color: #e6eefa; }
 .ini--home .ini-casa__frase cite { color: #c9d9ee; }
+
+/* ───────── Microinterações ───────── */
+.ini-botao { transition: background .2s, transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s cubic-bezier(.22,1,.36,1); }
+.ini-botao:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(15 31 61 / .16); }
+.ini-botao:active { transform: translateY(0) scale(.98); box-shadow: none; }
+.ini-link svg { transition: transform .2s cubic-bezier(.22,1,.36,1); }
+.ini-link:hover svg { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) {
+  .ini-botao:hover, .ini-link:hover svg { transform: none; }
+}
