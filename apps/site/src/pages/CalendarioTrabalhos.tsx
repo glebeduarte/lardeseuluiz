@@ -198,12 +198,12 @@ export default function CalendarioTrabalhos({ publico = false }: { publico?: boo
                         const ativs = porDia.get(chave) || [];
                         const feriado = feriadoSet.has(chave);
                         const combina = !filtro || ativs.some((a) => a.slug === filtro) || (filtro === "feriado" && feriado);
-                        const cores = ativs.slice(0, 3).map((a) => `${a.cor}66`);
+                        const cores = ativs.slice(0, 3).map((a) => a.cor);
                         const fundo = cores.length === 2
                           ? `linear-gradient(135deg, ${cores[0]} 50%, ${cores[1]} 50%)`
                           : cores.length === 3
                             ? `linear-gradient(135deg, ${cores[0]} 33%, ${cores[1]} 33%, ${cores[1]} 66%, ${cores[2]} 66%)`
-                            : ativs[0] ? `${ativs[0].cor}45` : undefined;
+                            : ativs[0]?.cor;
                         const dica = [...ativs.map((a) => a.nome), ...(feriado ? ["Feriado"] : [])].join(", ");
                         const el = (
                           <button type="button" disabled={!editando && !dica} onClick={editando ? () => setDiaAberto(chave) : undefined}
@@ -211,7 +211,7 @@ export default function CalendarioTrabalhos({ publico = false }: { publico?: boo
                               ${ativs.length ? "border" : ""} ${editando || dica ? "hover:ring-2 hover:ring-primary cursor-pointer" : "cursor-default"}
                               ${feriado ? "font-bold" : ""} ${i % 7 === 0 && !ativs.length && !feriado ? "text-destructive/70" : ""}
                               ${combina ? "" : "opacity-20"}`}
-                            style={{ background: fundo, borderColor: ativs[0]?.cor, color: feriado ? "#9ca3af" : undefined }}>
+                            style={{ background: fundo, borderColor: ativs[0]?.cor, color: ativs.length ? "#ffffff" : feriado ? "#9ca3af" : undefined }}>
                             {dia}
                             {ativs.length > 1 && <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-foreground/70" />}
                           </button>
