@@ -433,3 +433,11 @@
   .ini-pagina .site-nav .site-nav__links a { font-size: 15px; }
   .ini-pagina .site-nav .site-nav__cta { padding: 9px 16px !important; }
 }
+
+/* ───────── Formas na home: círculo só nas fotos e recortes de foto ───────── */
+.ini--home .ini-lista__sol { border-radius: 14px; }
+.ini--home .ini-agora__sol { border-radius: 12px; }
+.ini--home .ini-estudos__ponto { border-radius: 6px; }
+.ini--home .ini-acoes__setas button { border-radius: 14px; }
+.ini--home .ini-visita__pontos span,
+.ini--home .ini-acoes__pontos button::before { border-radius: 3px; }
