@@ -37,7 +37,7 @@ const GRUPOS: { titulo: string; itens: { aba: string; label: string; icon: typeo
       { aba: "ativos", label: "Ativos por maca", icon: Users },
       { aba: "incompletos", label: "Cadastros incompletos", icon: FileWarning, alerta: true },
       { aba: "mais-de-uma", label: "Em mais de uma maca", icon: Layers },
-      { aba: "trabalhadores", label: "Trabalhadores", icon: HeartHandshake },
+      { aba: "trabalhadores", label: "Voluntários em passe", icon: HeartHandshake },
       { aba: "distancia", label: "À distância", icon: Wifi },
     ],
   },
@@ -68,7 +68,7 @@ export const Route = createFileRoute("/relatorios")({
   head: () => ({
     meta: [
       { title: "Relatórios de consulentes — Sistema de Macas" },
-      { name: "description", content: "Relatórios operacionais sobre consulentes: cadastros incompletos, distribuição por maca, trabalhadores, tratamento à distância e alertas sensíveis." },
+      { name: "description", content: "Relatórios operacionais sobre consulentes: cadastros incompletos, distribuição por maca, voluntários, tratamento à distância e alertas sensíveis." },
     ],
   }),
   component: () => (
@@ -363,7 +363,7 @@ function RelatoriosPage() {
     { key: "nome", label: "Nome", getValue: (r) => r.c.nome },
     { key: "telefone", label: "Telefone", getValue: (r) => r.c.telefone ?? "" },
     { key: "nascimento", label: "Data de nascimento", getValue: (r) => r.c.data_nascimento ?? "" },
-    { key: "trabalhador", label: "Trabalhador", defaultOn: false, getValue: (r) => (r.c.trabalhador ? "Sim" : "Não") },
+    { key: "trabalhador", label: "Voluntário", defaultOn: false, getValue: (r) => (r.c.trabalhador ? "Sim" : "Não") },
     { key: "distancia", label: "Tratamento à distância", defaultOn: false, getValue: (r) => (r.c.tratamento_distancia ? "Sim" : "Não") },
     { key: "conhece", label: "Conhece doutrina", defaultOn: false, getValue: (r) => sim(r.c.conhece_doutrina) },
     { key: "evangelho", label: "Evangelho no lar", defaultOn: false, getValue: (r) => sim(r.c.evangelho_no_lar) },
@@ -436,14 +436,14 @@ function RelatoriosPage() {
   ];
 
   const seletorPeriodo = (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-2 text-sm">
-      <span className="text-muted-foreground">Período analisado:</span>
-      {([["30", "Últimos 30 dias"], ["60", "Últimos 60 dias"], ["90", "Últimos 90 dias"], ["tudo", "Todo o histórico"]] as const).map(([v, label]) => (
+    <div role="group" aria-label="Período analisado" className="flex w-max max-w-full gap-1 overflow-x-auto rounded-full border bg-card p-1">
+      {([["30", "30 dias"], ["60", "60 dias"], ["90", "90 dias"], ["tudo", "Todo o histórico"]] as const).map(([v, label]) => (
         <button
           key={v}
           type="button"
           onClick={() => setPeriodo(v)}
-          className={`rounded-full border px-3 py-1 text-xs transition ${periodo === v ? "border-transparent bg-primary text-primary-foreground font-medium" : "bg-card hover:bg-muted"}`}
+          aria-pressed={periodo === v}
+          className={`min-h-10 whitespace-nowrap rounded-full px-3.5 text-sm transition ${periodo === v ? "bg-brand-blue-muted font-semibold text-brand-blue-dark" : "font-medium hover:bg-background"}`}
         >
           {label}
         </button>
@@ -491,24 +491,24 @@ function RelatoriosPage() {
         value={aba}
         onValueChange={(v) => navigate({ search: { aba: v as Aba }, replace: true })}
         orientation="vertical"
-        className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8 items-start"
+        className="grid items-start gap-5 font-['DM_Sans',_var(--font-sans)] lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-8"
       >
-        <TabsList className="h-auto w-full flex-col items-stretch justify-start gap-5 rounded-2xl border bg-card p-4 shadow-sm lg:sticky lg:top-4">
+        <TabsList className="-mx-4 flex h-auto w-auto justify-start gap-2 overflow-x-auto rounded-none bg-transparent px-4 pb-1 [scrollbar-width:none] lg:sticky lg:top-4 lg:mx-0 lg:w-full lg:flex-col lg:items-stretch lg:gap-3.5 lg:overflow-visible lg:px-0">
           {GRUPOS.map((g) => (
-            <div key={g.titulo} className="space-y-1">
-              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{g.titulo}</div>
+            <div key={g.titulo} className="contents lg:block lg:space-y-1">
+              <div className="hidden px-3.5 pb-1.5 text-sm font-semibold text-muted-foreground lg:block">{g.titulo}</div>
               {g.itens.map((it) => {
                 const n = contagens[it.aba as Aba];
                 return (
                   <TabsTrigger
                     key={it.aba}
                     value={it.aba}
-                    className="w-full justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-normal text-foreground/80 hover:bg-muted data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:font-semibold data-[state=active]:shadow-none"
+                    className="group min-h-11 flex-none justify-start gap-2.5 rounded-full border-[1.5px] border-border bg-card px-3.5 py-2 text-[15px] font-normal text-foreground transition hover:border-brand-blue-light data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none lg:w-full lg:rounded-[10px] lg:border-transparent lg:bg-transparent lg:hover:border-border lg:hover:bg-card"
                   >
-                    <it.icon className="h-4 w-4 shrink-0" aria-hidden />
-                    <span className="flex-1 text-left">{it.label}</span>
+                    <it.icon className="hidden h-4 w-4 shrink-0 lg:block" aria-hidden />
+                    <span className="text-left lg:flex-1">{it.label}</span>
                     {n !== undefined && (
-                      <span className={`min-w-7 rounded-full px-2 py-0.5 text-center text-xs tabular-nums ${n > 0 && it.alerta ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}>{n}</span>
+                      <span className={`min-w-7 rounded-full px-2 py-0.5 text-center text-[13px] font-semibold tabular-nums group-data-[state=active]:bg-white/20 ${n > 0 && it.alerta ? "bg-brand-red-muted text-destructive" : "bg-background text-muted-foreground"}`}>{n}</span>
                     )}
                   </TabsTrigger>
                 );
@@ -517,7 +517,7 @@ function RelatoriosPage() {
           ))}
         </TabsList>
 
-        <div className="min-w-0 rounded-2xl border bg-card/60 p-5 shadow-sm sm:p-7 [&>[role=tabpanel]]:mt-0 [&>[role=tabpanel]]:space-y-6">
+        <div className="min-w-0 [&>[role=tabpanel]]:mt-0 [&>[role=tabpanel]]:space-y-5">
 
         <TabsContent value="totais" className="space-y-6">
           {seletorPeriodo}
@@ -530,7 +530,7 @@ function RelatoriosPage() {
             <EmptyMsg text="Carregando totais..." />
           ) : (
             <>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <NumeroCard label="Atendimentos" value={totais.geral.atendimentos} detalhe={`${totais.geral.presente} presenciais · ${totais.geral.distancia} à distância${totais.geral.emergencia ? ` · ${totais.geral.emergencia} emergências` : ""}`} tom="verde" />
                 <NumeroCard label="Faltas" value={totais.geral.faltas} detalhe={`${totais.geral.ausente} ausências · ${totais.geral.justificada} justificadas`} tom="vermelho" />
                 <NumeroCard label="Taxa de comparecimento" value={`${totais.geral.taxa}%`} detalhe={`${totais.geral.total} registros em ${totais.sessoes} sessões`} tom="azul" />
@@ -538,8 +538,8 @@ function RelatoriosPage() {
               </div>
 
               {totais.porTipo.length > 0 && (
-                <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
-                  <div className="px-4 py-2 border-b bg-muted text-sm font-semibold text-foreground">Por dia de atendimento</div>
+                <div className="overflow-x-auto rounded-3xl border bg-card">
+                  <div className="border-b px-5 py-4 text-base font-semibold text-foreground">Por dia de atendimento</div>
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -568,8 +568,8 @@ function RelatoriosPage() {
               {totais.linhas.length === 0 ? (
                 <EmptyMsg text="Nenhum registro de presença no período." />
               ) : (
-                <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
-                  <div className="px-4 py-2 border-b bg-muted text-sm font-semibold text-foreground">Por sessão ({totais.linhas.length})</div>
+                <div className="overflow-x-auto rounded-3xl border bg-card">
+                  <div className="border-b px-5 py-4 text-base font-semibold text-foreground">Por sessão ({totais.linhas.length})</div>
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -633,7 +633,7 @@ function RelatoriosPage() {
             <EmptyMsg text="Carregando registros..." />
           ) : (
             <>
-              <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
+              <div className="overflow-x-auto rounded-3xl border bg-card">
                 <div className="px-4 py-2 border-b bg-destructive/10 text-sm font-semibold text-destructive">
                   Macas sem nenhum registro até hoje ({registros.semRegistro.length})
                 </div>
@@ -661,8 +661,8 @@ function RelatoriosPage() {
                 )}
               </div>
 
-              <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
-                <div className="px-4 py-2 border-b bg-muted text-sm font-semibold text-foreground">
+              <div className="overflow-x-auto rounded-3xl border bg-card">
+                <div className="border-b px-5 py-4 text-base font-semibold text-foreground">
                   Macas com registros ({registros.comRegistro.length})
                 </div>
                 <Table>
@@ -728,7 +728,7 @@ function RelatoriosPage() {
             macasComIncompletos.map((m) => {
               const items = rel.incompletosPorMaca.get(m.id) ?? [];
               return (
-                <div key={m.id} className="rounded-xl border bg-card overflow-x-auto shadow-sm">
+                <div key={m.id} className="overflow-x-auto rounded-3xl border bg-card">
                   <MacaHeader maca={m} count={items.length} />
                   <Table>
                     <TableHeader>
@@ -770,7 +770,7 @@ function RelatoriosPage() {
             const items = rel.ativosPorMaca.get(m.id) ?? [];
             if (items.length === 0) return null;
             return (
-              <div key={m.id} className="rounded-xl border bg-card overflow-x-auto shadow-sm">
+              <div key={m.id} className="overflow-x-auto rounded-3xl border bg-card">
                 <MacaHeader maca={m} count={items.length} />
                 <ul className="divide-y">
                   {items.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((c) => (
@@ -799,9 +799,9 @@ function RelatoriosPage() {
         </TabsContent>
 
         <TabsContent value="trabalhadores" className="space-y-6">
-          <SectionHeader title="Trabalhadores em tratamento" desc="Consulentes marcados como trabalhadores da casa." action={<ExportRelatorioButton filename="trabalhadores" columns={colsComMacas} rows={rel.trabalhadores} />} />
+          <SectionHeader title="Voluntários em passe" desc="Consulentes marcados como voluntários da casa." action={<ExportRelatorioButton filename="voluntarios-em-passe" columns={colsComMacas} rows={rel.trabalhadores} />} />
           {rel.trabalhadores.length === 0 ? (
-            <EmptyMsg text="Nenhum trabalhador em tratamento no momento." />
+            <EmptyMsg text="Nenhum voluntário em passe no momento." />
           ) : (
             <SimpleTable rows={rel.trabalhadores.map(({ c, macas }) => ({ c, extra: macas.map((m) => m.nome).join(" · ") }))} extraLabel="Maca" />
           )}
@@ -822,7 +822,7 @@ function RelatoriosPage() {
             desc="Ocupação atual de cada maca (designações ativas) frente à lotação máxima. Amarelo a partir de 90% e vermelho quando lotada."
             action={<ExportRelatorioButton filename="ocupacao-macas" columns={colsLotacao} rows={linhasLotacao} />}
           />
-          <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
+          <div className="overflow-x-auto rounded-3xl border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -868,7 +868,7 @@ function RelatoriosPage() {
           {rel.alertas.length === 0 ? (
             <EmptyMsg text="Nenhum alerta registrado entre os consulentes ativos." />
           ) : (
-            <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
+            <div className="overflow-x-auto rounded-3xl border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -909,16 +909,16 @@ function RelatoriosPage() {
 
 function NumeroCard({ label, value, detalhe, tom }: { label: string; value: number | string; detalhe: string; tom: "verde" | "vermelho" | "azul" | "ambar" }) {
   const cores: Record<string, string> = {
-    verde: "text-emerald-800",
+    verde: "text-emerald-700",
     vermelho: "text-destructive",
-    azul: "text-primary",
+    azul: "text-foreground",
     ambar: "text-amber-800",
   };
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-sm">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={`text-3xl font-bold mt-1 ${cores[tom]}`}>{value}</div>
-      <div className="text-xs text-muted-foreground mt-1">{detalhe}</div>
+    <div className="rounded-2xl border bg-card p-4">
+      <div className={`text-3xl font-bold leading-tight ${cores[tom]}`}>{value}</div>
+      <div className="text-sm text-muted-foreground">{label}</div>
+      <div className="mt-1 text-[13px] text-muted-foreground">{detalhe}</div>
     </div>
   );
 }
@@ -927,8 +927,8 @@ function SectionHeader({ title, desc, action }: { title: string; desc: string; a
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex-1">
-        <h2 className="text-xl font-semibold font-['Playfair_Display'] text-foreground">{title}</h2>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{desc}</p>
+        <h2 className="font-['Playfair_Display'] text-2xl font-bold text-foreground">{title}</h2>
+        <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">{desc}</p>
       </div>
       {action}
     </div>
@@ -942,7 +942,7 @@ function MacaHeader({ maca, count }: { maca: Maca; count: number }) {
       <span className="inline-block h-3 w-3 rounded-full" style={{ background: maca.cor_hex }} />
       <span className="font-semibold text-sm text-foreground">{maca.nome}</span>
       <span className="text-xs text-muted-foreground">
-        {maca.dia} · {maca.categoria}
+        {maca.dia}, {maca.categoria}
       </span>
       <Badge variant="outline" className="ml-auto bg-card text-muted-foreground border-border">{count}</Badge>
     </div>
@@ -951,7 +951,7 @@ function MacaHeader({ maca, count }: { maca: Maca; count: number }) {
 
 function SimpleTable({ rows, extraLabel }: { rows: { c: Consulente; extra: string }[]; extraLabel: string }) {
   return (
-    <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
+    <div className="overflow-x-auto rounded-3xl border bg-card">
       <Table>
         <TableHeader>
           <TableRow>
@@ -979,5 +979,5 @@ function SimpleTable({ rows, extraLabel }: { rows: { c: Consulente; extra: strin
 }
 
 function EmptyMsg({ text }: { text: string }) {
-  return <div className="rounded-lg border border-dashed bg-card py-8 text-center text-sm text-muted-foreground">{text}</div>;
+  return <div className="rounded-3xl border border-dashed bg-card py-10 text-center text-sm text-muted-foreground">{text}</div>;
 }

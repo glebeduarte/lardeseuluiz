@@ -1,85 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  PolarAngleAxis,
-  RadialBar,
-  RadialBarChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
-  AlertTriangle,
-  Bed,
-  CalendarDays,
-  CheckCircle2,
-  ClipboardList,
-  Clock,
-  Headset,
-  MessageSquare,
-  MessagesSquare,
-  Sparkles,
-  Stethoscope,
-  TimerReset,
-  Users,
-  UserCog,
-  UserPlus,
-  XCircle,
-  Zap,
-} from "lucide-react";
+import { AlertTriangle, ClipboardCheck, MessageSquarePlus, Printer } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { diaFromDate, diaLabel } from "@/lib/sessao";
 import { formatDataExtenso, isDiaDeAtendimento } from "@/lib/atendimento-dates";
 
-// Cores dos gráficos a partir dos tokens do padrão único (azul institucional, dourado e vermelho)
-const C = {
-  primary: "var(--primary)",
-  primaryLight: "var(--brand-blue-light)",
-  gold: "var(--accent)",
-  red: "var(--destructive)",
-  text: "var(--foreground)",
-  muted: "var(--muted-foreground)",
-  border: "var(--border)",
-  mutedBg: "var(--muted)",
-};
-
-type Tone = "neutral" | "positive" | "warning" | "alert" | "accent";
-// Cor do número por intenção (paleta de situação do guia)
-const TONE_TEXT: Record<Tone, string> = {
-  neutral: "text-foreground",
-  positive: "text-emerald-800",
-  warning: "text-amber-800",
-  alert: "text-destructive",
-  accent: "text-primary",
-};
-// Ícone e fundo por intenção
-const TONE_ICON_BG: Record<Tone, string> = {
-  neutral: "bg-primary/10 text-primary",
-  positive: "bg-emerald-100 text-emerald-700",
-  warning: "bg-amber-100 text-amber-700",
-  alert: "bg-destructive/10 text-destructive",
-  accent: "bg-primary/10 text-primary",
-};
-
-const QUICK_ACTIONS: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: "/recepcao/imprimir", label: "Listas do dia", icon: ClipboardList },
-  { to: "/medium", label: "Lançar sessão", icon: Sparkles },
-  { to: "/dialogo/novo", label: "Novo diálogo", icon: MessageSquare },
+const QUICK_ACTIONS: { to: string; label: string; icon: LucideIcon; principal?: boolean }[] = [
+  { to: "/medium", label: "Fazer a chamada", icon: ClipboardCheck, principal: true },
+  { to: "/recepcao/imprimir", label: "Imprimir listas", icon: Printer },
+  { to: "/dialogo/novo", label: "Novo diálogo", icon: MessageSquarePlus },
 ];
 
+// Cor de reserva quando a maca não tem cor cadastrada
+const COR_PADRAO = "var(--brand-blue)";
 
 function toIso(d: Date) {
   return d.toISOString().slice(0, 10);
@@ -93,6 +28,8 @@ function daysAgo(n: number) {
   return d;
 }
 
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
 export function AdminDashboard() {
   const { data: s, isLoading } = useQuery({
     queryKey: ["admin-dashboard-full"],
@@ -100,499 +37,320 @@ export function AdminDashboard() {
     staleTime: 30_000,
   });
 
+  if (isLoading || !s) return <DashboardSkeleton />;
+
+  const ref = s.sessaoRef;
+  const p = s.presencasHoje;
+  const faltas = p.ausente + p.falta_justificada;
+  const aguardando = Math.max(s.esperadosHoje - p.total, 0);
+  const tituloSessao = ref.isToday ? "Sessão de hoje" : ref.isPast ? "Última sessão" : "Próxima sessão";
+
   return (
-    <div className="space-y-6">
-      <QuickActions />
-
-      {isLoading && <DashboardSkeleton />}
-
-      {s && (
-        <>
-          <ModoBanner sessaoRef={s.sessaoRef} esperados={s.esperadosHoje} registrados={s.presencasHoje.total} />
-
-          {/* ===== Operação do dia ===== */}
-          <SectionTitle>
-            {s.sessaoRef.isToday
-              ? "Operação do dia"
-              : s.sessaoRef.isPast
-                ? `Última sessão (${s.sessaoRef.label})`
-                : `Próxima sessão (${s.sessaoRef.label})`}
-          </SectionTitle>
-          <Card>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <Metric label="Esperados" value={s.esperadosHoje} icon={Users} tone="neutral" />
-              <Metric label="Presentes" value={s.presencasHoje.presente} icon={CheckCircle2} tone="positive" />
-              <Metric
-                label="Aguardando"
-                value={Math.max(s.esperadosHoje - s.presencasHoje.total, 0)}
-                icon={Clock}
-                tone="warning"
-              />
-              <Metric
-                label="Faltas"
-                value={s.presencasHoje.ausente + s.presencasHoje.falta_justificada}
-                icon={XCircle}
-                tone="alert"
-              />
-            </div>
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <Metric
-                label={`Vagas livres (${s.macas.diaLabel.toLowerCase()})`}
-                value={s.macas.vagasHoje}
-                icon={Bed}
-                tone="accent"
-                hint={`de ${s.macas.capacidadeDia} lugares`}
-              />
-              <Metric label="À distância" value={s.presencasHoje.atendimento_distancia} icon={Sparkles} tone="neutral" />
-              <Metric label="Emergências" value={s.presencasHoje.emergencia} icon={Zap} tone="alert" />
-              <Metric label="Diálogo pendente" value={s.dialogoPendente} icon={MessagesSquare} tone="warning" />
-            </div>
-
-            <OcupacaoBar
-              ocupados={s.macas.ocupadosDia}
-              capacidade={s.macas.capacidadeDia}
-              diaLabel={s.macas.diaLabel}
-            />
-
-            {s.alertasAtivos > 0 && (
-              <div className="mt-5 flex items-center gap-3 rounded-lg border border-destructive/30 border-l-4 border-l-destructive bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                <AlertTriangle className="h-5 w-5 shrink-0" />
-                <span>
-                  <strong>Alertas sensíveis:</strong> {s.alertasAtivos} em tratamento ativo
-                </span>
-              </div>
-            )}
-          </Card>
-
-          {/* ===== Presença ===== */}
-          <SectionTitle>
-            {s.sessaoRef.isToday
-              ? "Presença de hoje"
-              : s.sessaoRef.isPast
-                ? `Presença — ${s.sessaoRef.label}`
-                : `Presença prevista — ${s.sessaoRef.label}`}
-          </SectionTitle>
-          <Card>
-            <PresencaDonut data={s.presencasHoje} />
-          </Card>
-
-
-          {/* ===== Consulentes ===== */}
-          <SectionTitle>Consulentes</SectionTitle>
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-            <Card className="md:col-span-2">
-              <div className="grid grid-cols-2 gap-3">
-                <KpiMini label="Total cadastrados" value={s.consulentes.total} />
-                <KpiMini label="Em tratamento" value={s.consulentes.emTratamento} tone="accent" />
-                <KpiMini label="Novos (7 dias)" value={s.consulentes.novos7} />
-                <KpiMini label="Novos (30 dias)" value={s.consulentes.novos30} />
-                <KpiMini label="Próximos do término" value={s.consulentes.proximosFim} tone="warning" />
-                <KpiMini label="Cancelados no mês" value={s.consulentes.canceladosMes} tone="alert" />
-              </div>
-            </Card>
-            <Card className="md:col-span-3">
-              <CardTitle>Novos cadastros — últimos 30 dias</CardTitle>
-              <ResponsiveContainer width="100%" height={220}>
-                <AreaChart data={s.cadastros30} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="gradTeal" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={C.primary} stopOpacity={0.3} />
-                      <stop offset="100%" stopColor={C.primary} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke={C.border} vertical={false} />
-                  <XAxis dataKey="dia" tick={{ fontSize: 11, fill: C.muted }} interval={4} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: C.muted }} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Area type="monotone" dataKey="qtd" stroke={C.primary} strokeWidth={2} fill="url(#gradTeal)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </Card>
-          </div>
-
-          <Card>
-            <CardTitle>Motivos do diálogo</CardTitle>
-            {s.motivos.length === 0 ? (
-              <Empty text="Sem motivos registrados." />
-            ) : (
-              <ResponsiveContainer width="100%" height={Math.max(180, s.motivos.length * 44)}>
-                <BarChart data={s.motivos} layout="vertical" margin={{ left: 16, right: 24 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={C.border} horizontal={false} />
-                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: C.muted }} />
-                  <YAxis type="category" dataKey="nome" width={150} tick={{ fontSize: 12, fill: C.text }} />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="qtd" fill={C.primary} radius={[8, 8, 8, 8]} barSize={18} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </Card>
-
-          {/* ===== Macas ===== */}
-          <SectionTitle>Macas</SectionTitle>
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <Card className="md:col-span-4">
-              <CardTitle>Ocupação média</CardTitle>
-              <OcupacaoGauge pct={s.macas.ocupacaoMediaPct} />
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                <Chip label="Ativas" value={s.macas.ativas} tone="accent" />
-                <Chip label="Inativas" value={s.macas.inativas} tone="alert" />
-                <Chip label="Vagas hoje" value={s.macas.vagasHoje} tone="positive" />
-              </div>
-            </Card>
-            <Card className="md:col-span-8">
-              <CardTitle>Ocupação por maca — hoje</CardTitle>
-              {s.macas.ocupacao.length === 0 ? (
-                <Empty text={`Nenhuma maca configurada para ${diaLabel(s.diaAtual).toLowerCase()}.`} />
-              ) : (
-                <ResponsiveContainer width="100%" height={Math.max(220, s.macas.ocupacao.length * 26)}>
-                  <BarChart data={s.macas.ocupacao} layout="vertical" margin={{ left: 8, right: 24 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={C.border} horizontal={false} />
-                    <XAxis
-                      type="number"
-                      allowDecimals={false}
-                      domain={[0, s.macas.limiteMax]}
-                      ticks={Array.from({ length: s.macas.limiteMax + 1 }, (_, i) => i)}
-                      tick={{ fontSize: 11, fill: C.muted }}
-                    />
-                    <YAxis type="category" dataKey="nome" width={42} tick={{ fontSize: 11, fill: C.text }} />
-                    <Tooltip contentStyle={tooltipStyle} />
-                    <ReferenceLine
-                      x={s.macas.limiteMax}
-                      stroke={C.red}
-                      strokeDasharray="4 4"
-                      label={{ value: `limite ${s.macas.limiteMax}`, position: "top", fontSize: 10, fill: C.red }}
-                    />
-                    <Bar dataKey="ocupados" radius={[6, 6, 6, 6]} barSize={14}>
-                      {s.macas.ocupacao.map((m, i) => (
-                        <Cell key={i} fill={m.ocupados > 0 ? C.primary : C.mutedBg} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+    <div className="space-y-5 font-['DM_Sans',_var(--font-sans)]">
+      {/* ===== Abertura ===== */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-[15px] text-muted-foreground">{ref.extenso}</p>
+          <h2 className="mt-1 font-['Playfair_Display'] text-[28px] font-bold leading-tight text-foreground sm:text-4xl">
+            {tituloSessao}
+          </h2>
+          <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-brand-gold-muted px-3 py-1 text-sm font-semibold text-[#8a5a00]">
+            <span className="h-2 w-2 rounded-full bg-brand-gold" />
+            Atendimento de {s.macas.diaLabel.toLowerCase()}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {QUICK_ACTIONS.map((a) => (
+            <Link
+              key={a.to}
+              to={a.to}
+              className={cn(
+                "inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] px-4 text-[15px] font-semibold transition active:scale-[.97]",
+                a.principal
+                  ? "border-primary bg-primary text-primary-foreground hover:bg-brand-blue-dark hover:border-brand-blue-dark"
+                  : "border-border bg-card text-foreground hover:border-brand-blue-light hover:bg-brand-blue-muted",
               )}
-            </Card>
-          </div>
-
-          {/* ===== Equipe ===== */}
-          <SectionTitle>Equipe</SectionTitle>
-          <Card>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              <Pill
-                icon={Sparkles}
-                label="Médiuns"
-                value={s.equipe.mediuns}
-                hint={s.equipe.mediunsSemMaca > 0 ? `${s.equipe.mediunsSemMaca} sem maca` : undefined}
-                hintTone="warning"
-              />
-              <Pill icon={MessagesSquare} label="Dialogadores" value={s.equipe.dialogadores} />
-              <Pill icon={Headset} label="Acolhimento" value={s.equipe.acolhimento} />
-              <Pill icon={UserCog} label="Admins" value={s.equipe.admins} />
-              <Pill icon={MessageSquare} label="Diálogos (mês)" value={s.equipe.dialogosMes} />
-            </div>
-          </Card>
-
-          {/* ===== Histórico e tendências ===== */}
-          <SectionTitle>Histórico e tendências</SectionTitle>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card>
-              <KpiBig label="Sessões no mês" value={s.historico.sessoesMes} icon={CalendarDays} />
-            </Card>
-            <Card>
-              <KpiBig
-                label="Conclusão de ciclo"
-                value={`${s.historico.taxaConclusaoPct}%`}
-                icon={CheckCircle2}
-                tone="accent"
-              />
-            </Card>
-            <Card>
-              <KpiBig
-                label="Presença média"
-                value={`${s.historico.presencaMediaPct}%`}
-                icon={Stethoscope}
-                tone="positive"
-                hint="Últimas 8 sessões"
-              />
-            </Card>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4">
-            <Card>
-              <CardTitle>Presença vs. faltas — últimas 8 sessões</CardTitle>
-              {s.historico.sessoes8.length === 0 ? (
-                <Empty text="Sem sessões registradas ainda." />
-              ) : (
-                <ResponsiveContainer width="100%" height={260}>
-                  <AreaChart data={s.historico.sessoes8} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={C.border} vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: C.muted }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: C.muted }} />
-                    <Tooltip contentStyle={tooltipStyle} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Area
-                      type="monotone"
-                      dataKey="presentes"
-                      stackId="1"
-                      stroke={C.primary}
-                      fill={C.primary}
-                      fillOpacity={0.55}
-                      name="Presentes"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="faltas"
-                      stackId="1"
-                      stroke={C.gold}
-                      fill={C.gold}
-                      fillOpacity={0.55}
-                      name="Faltas"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="emergencia"
-                      stackId="1"
-                      stroke={C.red}
-                      fill={C.red}
-                      fillOpacity={0.55}
-                      name="Emergência"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              )}
-            </Card>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-// ============ Small UI pieces ============
-
-const tooltipStyle: React.CSSProperties = {
-  borderRadius: 8,
-  border: "1px solid var(--border)",
-  fontSize: 12,
-  background: "var(--card)",
-  color: "var(--foreground)",
-  boxShadow: "0 4px 12px rgba(15,23,42,0.08)",
-};
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="pt-1 text-lg font-semibold font-['Playfair_Display'] text-foreground">{children}</h2>;
-}
-
-function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={cn("rounded-xl border bg-card text-card-foreground shadow-sm p-6", className)}>
-      {children}
-    </div>
-  );
-}
-
-function CardTitle({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-3 font-['Playfair_Display'] text-lg font-semibold text-foreground">{children}</h3>;
-}
-
-function Empty({ text }: { text: string }) {
-  return <div className="h-[200px] grid place-items-center text-sm text-muted-foreground">{text}</div>;
-}
-
-function QuickActions() {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {QUICK_ACTIONS.map((a) => (
-        <Link
-          key={a.to}
-          to={a.to}
-          title={a.label}
-          aria-label={a.label}
-          className="inline-flex items-center gap-2 rounded-md border bg-card px-3 py-2 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-muted"
-        >
-          <a.icon className="h-4 w-4 shrink-0 text-primary" strokeWidth={2} />
-          <span>{a.label}</span>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-function Metric({
-  label,
-  value,
-  icon: Icon,
-  tone,
-  hint,
-}: {
-  label: string;
-  value: number | string;
-  icon: LucideIcon;
-  tone: Tone;
-  hint?: string;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <div className={cn("w-11 h-11 rounded-lg flex items-center justify-center shrink-0", TONE_ICON_BG[tone])}>
-        <Icon className="h-5 w-5" strokeWidth={2} />
-      </div>
-      <div className="min-w-0">
-        <div className={cn("text-2xl font-bold leading-tight", TONE_TEXT[tone])}>{value}</div>
-        <div className="text-xs text-muted-foreground leading-tight">{label}</div>
-        {hint && <div className="text-[11px] text-muted-foreground leading-tight">{hint}</div>}
-      </div>
-    </div>
-  );
-}
-
-
-function KpiMini({
-  label,
-  value,
-  tone = "neutral",
-}: {
-  label: string;
-  value: number | string;
-  tone?: Tone;
-}) {
-  return (
-    <div className="rounded-lg bg-muted px-3 py-3">
-      <div className="text-xs text-muted-foreground leading-tight">{label}</div>
-      <div className={cn("text-xl font-bold mt-1", TONE_TEXT[tone])}>{value}</div>
-    </div>
-  );
-}
-
-function KpiBig({
-  label,
-  value,
-  icon: Icon,
-  tone = "neutral",
-  hint,
-}: {
-  label: string;
-  value: number | string;
-  icon: LucideIcon;
-  tone?: Tone;
-  hint?: string;
-}) {
-  return (
-    <div className="flex items-center gap-4">
-      <div className={cn("w-11 h-11 rounded-lg flex items-center justify-center shrink-0", TONE_ICON_BG[tone])}>
-        <Icon className="h-5 w-5" />
-      </div>
-      <div className="min-w-0">
-        <div className={cn("text-2xl font-bold leading-tight", TONE_TEXT[tone])}>{value}</div>
-        <div className="text-xs text-muted-foreground">{label}</div>
-        {hint && <div className="text-xs text-muted-foreground mt-0.5">{hint}</div>}
-      </div>
-    </div>
-  );
-}
-
-function Chip({ label, value, tone }: { label: string; value: number | string; tone: Tone }) {
-  return (
-    <div className="rounded-lg bg-muted px-3 py-2 text-center">
-      <div className={cn("text-lg font-bold leading-tight", TONE_TEXT[tone])}>{value}</div>
-      <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">{label}</div>
-    </div>
-  );
-}
-
-function Pill({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  hintTone,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: number | string;
-  hint?: string;
-  hintTone?: Tone;
-}) {
-  return (
-    <div className="flex items-center gap-3 rounded-lg bg-muted px-3 py-3">
-      <div className="w-11 h-11 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-        <Icon className="h-5 w-5" />
-      </div>
-      <div className="min-w-0">
-        <div className="text-2xl font-bold leading-tight text-foreground">{value}</div>
-        <div className="text-xs leading-tight text-muted-foreground">{label}</div>
-        {hint && (
-          <div className={cn("text-[11px] mt-0.5 flex items-center gap-1", hintTone === "warning" ? "text-amber-800" : "text-muted-foreground")}>
-            <AlertTriangle className="h-3 w-3" /> {hint}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function PresencaDonut({ data }: { data: { presente: number; ausente: number; falta_justificada: number; emergencia: number; atendimento_distancia: number; total: number } }) {
-  const items = [
-    { name: "Presentes", value: data.presente, fill: C.primary },
-    { name: "Aguardando", value: Math.max(data.total === 0 ? 0 : 0, 0), fill: C.primaryLight },
-    { name: "Faltas", value: data.ausente + data.falta_justificada, fill: C.gold },
-    { name: "À distância", value: data.atendimento_distancia, fill: C.muted },
-  ];
-  const total = items.reduce((a, b) => a + b.value, 0);
-
-  if (total === 0) {
-    return <Empty text="Sem registros de presença ainda hoje." />;
-  }
-
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-4">
-      <div className="relative h-[220px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie data={items} dataKey="value" innerRadius={60} outerRadius={90} paddingAngle={2} stroke="none">
-              {items.map((it, i) => (
-                <Cell key={i} fill={it.fill} />
-              ))}
-            </Pie>
-            <Tooltip contentStyle={tooltipStyle} />
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <div className="text-3xl font-bold text-foreground">{total}</div>
-          <div className="text-xs text-muted-foreground">total</div>
+            >
+              <a.icon className="h-[18px] w-[18px]" />
+              {a.label}
+            </Link>
+          ))}
         </div>
       </div>
-      <div className="space-y-2">
-        {items.map((it) => (
-          <div key={it.name} className="flex items-center gap-3 text-sm">
-            <span className="w-2.5 h-2.5 rounded-sm" style={{ background: it.fill }} />
-            <span className="flex-1 text-muted-foreground">{it.name}</span>
-            <span className="font-semibold text-foreground">{it.value}</span>
+
+      {/* ===== Chamada ===== */}
+      <section
+        aria-label="Chamada da sessão"
+        className="grid gap-5 rounded-3xl bg-primary p-6 text-primary-foreground lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center lg:p-8"
+      >
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <p className="font-['Playfair_Display'] text-5xl font-bold leading-none sm:text-6xl">
+              {p.presente}
+              <span className="mt-2 block font-sans text-lg font-medium opacity-90">
+                de {plural(s.esperadosHoje, "esperado", "esperados")} {ref.isToday ? "já chegaram" : "vieram"}
+              </span>
+            </p>
+            {ref.isToday && (
+              <p className="max-w-[34ch] text-base opacity-90">
+                {aguardando > 0
+                  ? `Faltam ${plural(aguardando, "consulente", "consulentes")} chegar.`
+                  : "Todos os esperados já foram registrados."}
+              </p>
+            )}
+          </div>
+          <BarraPresenca presentes={p.presente} aguardando={aguardando} faltas={faltas} distancia={p.atendimento_distancia} />
+        </div>
+        {s.alertasAtivos > 0 ? (
+          <Link
+            to="/relatorios"
+            search={{ aba: "alertas" } as never}
+            className="flex items-start gap-3 rounded-2xl bg-card p-4 text-foreground transition hover:ring-[3px] hover:ring-brand-gold"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-red-muted text-destructive">
+              <AlertTriangle className="h-[18px] w-[18px]" />
+            </span>
+            <span>
+              <strong className="block">{plural(s.alertasAtivos, "consulente pede", "consulentes pedem")} cuidado</strong>
+              <span className="text-sm text-muted-foreground">
+                Têm alerta sensível na ficha e estão em passe. Veja quem são antes de começar.
+              </span>
+            </span>
+          </Link>
+        ) : (
+          <div className="rounded-2xl bg-white/10 p-4 text-sm">
+            <strong className="block text-base">Nenhum alerta sensível</strong>
+            Nenhum consulente em passe tem alerta na ficha.
+          </div>
+        )}
+      </section>
+
+      {/* ===== Macas e consulentes ===== */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Bloco titulo={`Macas de ${s.macas.diaLabel.toLowerCase()}`} nota="Cada bolinha é um lugar. Toque na maca para ver a lista.">
+          {s.macas.ocupacao.length === 0 ? (
+            <Vazio texto={`Nenhuma maca ativa para ${s.macas.diaLabel.toLowerCase()}.`} />
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                {s.macas.ocupacao.map((m) => (
+                  <MacaCartao key={m.id} {...m} />
+                ))}
+              </div>
+              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+                <span>
+                  <b className="text-xl">{s.macas.ocupadosDia}</b> de {s.macas.capacidadeDia} lugares ocupados ({s.macas.ocupacaoMediaPct}%)
+                </span>
+                <span className="text-muted-foreground">
+                  <b className="text-xl text-emerald-700">{s.macas.vagasHoje}</b> vagas para novos consulentes
+                </span>
+              </div>
+            </>
+          )}
+        </Bloco>
+
+        <Bloco titulo="Consulentes">
+          <div className="grid grid-cols-2 gap-3">
+            <Numero valor={s.consulentes.emTratamento} rotulo="em passe agora" />
+            <Numero valor={s.consulentes.novos7} rotulo="chegaram nos últimos 7 dias" />
+            <Numero valor={s.dialogoPendente} rotulo="esperam o diálogo" tom="atencao" />
+            <Numero valor={s.consulentes.proximosFim} rotulo="terminam o ciclo na próxima sessão" tom="atencao" />
+            <Numero valor={s.consulentes.novos30} rotulo="novos em 30 dias" />
+            <Numero valor={s.consulentes.canceladosMes} rotulo="saíram do passe este mês" tom="alerta" />
+          </div>
+        </Bloco>
+      </div>
+
+      {/* ===== Histórico e motivos ===== */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Bloco titulo="Últimas 8 sessões" nota={`Presença média de ${s.historico.presencaMediaPct}%`}>
+          <Tendencia sessoes={s.historico.sessoes8} />
+        </Bloco>
+        <Bloco titulo="Por que procuram a casa">
+          {s.motivos.length === 0 ? (
+            <Vazio texto="Nenhum motivo registrado nos diálogos." />
+          ) : (
+            <>
+              <ul className="grid gap-3">
+                {s.motivos.map((m) => (
+                  <li key={m.nome} className="grid grid-cols-[minmax(120px,40%)_1fr_32px] items-center gap-2.5 text-[15px]">
+                    <span>{m.nome}</span>
+                    <span className="h-3 overflow-hidden rounded-full bg-brand-blue-muted">
+                      <span className="block h-full rounded-full bg-primary" style={{ width: `${(m.qtd / s.motivos[0].qtd) * 100}%` }} />
+                    </span>
+                    <b className="text-right">{m.qtd}</b>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3.5 text-sm text-muted-foreground">Motivos marcados no diálogo. Um consulente pode ter mais de um.</p>
+            </>
+          )}
+        </Bloco>
+      </div>
+
+      {/* ===== Voluntários ===== */}
+      <Bloco titulo="Voluntários do atendimento">
+        <div className="flex flex-wrap gap-2">
+          <Pessoa valor={s.equipe.mediuns} rotulo="médiuns" extra={s.equipe.mediunsSemMaca > 0 ? `${s.equipe.mediunsSemMaca} sem maca` : undefined} />
+          <Pessoa valor={s.equipe.dialogadores} rotulo="dialogadores" />
+          <Pessoa valor={s.equipe.acolhimento} rotulo="no acolhimento" />
+          <Pessoa valor={s.equipe.admins} rotulo="administradores" />
+          <Pessoa valor={s.equipe.dialogosMes} rotulo="diálogos no mês" />
+        </div>
+      </Bloco>
+    </div>
+  );
+}
+
+// ============ Peças ============
+
+function Bloco({ titulo, nota, children }: { titulo: string; nota?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-3xl border bg-card p-5 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="font-['Playfair_Display'] text-2xl font-bold text-foreground">{titulo}</h3>
+        {nota && <p className="text-sm text-muted-foreground">{nota}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Vazio({ texto }: { texto: string }) {
+  return <div className="grid min-h-[140px] place-items-center text-center text-sm text-muted-foreground">{texto}</div>;
+}
+
+function BarraPresenca({ presentes, aguardando, faltas, distancia }: { presentes: number; aguardando: number; faltas: number; distancia: number }) {
+  const total = presentes + aguardando + faltas + distancia;
+  const partes = [
+    { n: presentes, rotulo: "presentes", cor: "#ffffff" },
+    { n: aguardando, rotulo: "aguardando", cor: "var(--brand-gold)" },
+    { n: faltas, rotulo: "faltas", cor: "#ff8a80" },
+    { n: distancia, rotulo: "à distância", cor: "var(--brand-blue-light)" },
+  ];
+  return (
+    <div>
+      <div
+        className="flex h-[18px] overflow-hidden rounded-full bg-white/20"
+        role="img"
+        aria-label={partes.map((x) => `${x.n} ${x.rotulo}`).join(", ")}
+      >
+        {total > 0 && partes.map((x) => <span key={x.rotulo} style={{ width: `${(x.n / total) * 100}%`, background: x.cor }} />)}
+      </div>
+      <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:flex sm:flex-wrap sm:gap-x-7">
+        {partes.map((x) => (
+          <li key={x.rotulo} className="flex items-baseline gap-1.5 text-[15px]">
+            <span className="h-3 w-3 self-center rounded" style={{ background: x.cor }} />
+            <b className="text-[22px]">{x.n}</b>
+            {x.rotulo}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function MacaCartao({ id, nome, ocupados, lotacao, cor }: { id: string; nome: string; ocupados: number; lotacao: number; cor: string | null }) {
+  const livres = Math.max(lotacao - ocupados, 0);
+  const c = cor || COR_PADRAO;
+  return (
+    <Link
+      to="/recepcao/maca/$id"
+      params={{ id }}
+      className="block rounded-2xl border-t-[6px] bg-background px-3.5 pb-3 pt-3.5 transition hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(0,60,127,.12)]"
+      style={{ borderTopColor: c }}
+    >
+      <div className="flex items-baseline justify-between gap-1.5">
+        <strong className="truncate text-base">{nome}</strong>
+        <span className="whitespace-nowrap text-[13px] text-muted-foreground">
+          {ocupados} de {lotacao}
+        </span>
+      </div>
+      <div className="my-3 grid grid-cols-5 gap-[5px]" aria-hidden>
+        {Array.from({ length: Math.max(lotacao, ocupados) }).map((_, i) => (
+          <i
+            key={i}
+            className="aspect-square rounded-full border-[1.5px]"
+            style={i < ocupados ? { background: c, borderColor: c } : { background: "#fff", borderColor: "#cdd6e3" }}
+          />
+        ))}
+      </div>
+      <p
+        className={cn(
+          "text-[13px]",
+          livres === 0 ? "font-semibold text-destructive" : livres >= 3 ? "font-semibold text-emerald-700" : "text-muted-foreground",
+        )}
+      >
+        {livres === 0 ? "Lotada" : plural(livres, "lugar livre", "lugares livres")}
+      </p>
+    </Link>
+  );
+}
+
+function Numero({ valor, rotulo, tom }: { valor: number; rotulo: string; tom?: "atencao" | "alerta" }) {
+  return (
+    <div
+      className={cn(
+        "rounded-2xl p-3.5",
+        tom === "atencao" ? "bg-brand-gold-muted" : tom === "alerta" ? "bg-brand-red-muted" : "bg-background",
+      )}
+    >
+      <b className={cn("block text-3xl leading-tight", tom === "atencao" && "text-[#8a5a00]", tom === "alerta" && "text-destructive")}>
+        {valor}
+      </b>
+      <span className="text-sm text-muted-foreground">{rotulo}</span>
+    </div>
+  );
+}
+
+function Pessoa({ valor, rotulo, extra }: { valor: number; rotulo: string; extra?: string }) {
+  return (
+    <span className="flex items-center gap-2.5 rounded-full bg-background py-2 pl-2 pr-4 text-[15px]">
+      <b className="grid h-9 min-w-9 place-items-center rounded-full bg-brand-blue-muted px-1.5 text-primary">{valor}</b>
+      {rotulo}
+      {extra && <em className="not-italic text-[13px] font-semibold text-[#8a5a00]">{extra}</em>}
+    </span>
+  );
+}
+
+function Tendencia({ sessoes }: { sessoes: { label: string; presentes: number; faltas: number; emergencia: number }[] }) {
+  if (sessoes.length === 0) return <Vazio texto="Ainda não há sessões registradas." />;
+  const max = Math.max(...sessoes.map((x) => x.presentes + x.faltas + x.emergencia), 1);
+  const cols = { gridTemplateColumns: `repeat(${sessoes.length}, minmax(0,1fr))` };
+  const desc = sessoes.map((x) => `${x.label}: ${x.presentes} presentes, ${x.faltas} faltas`).join("; ");
+  return (
+    <>
+      <div className="mt-1.5 grid h-[170px] items-end gap-2" style={cols} role="img" aria-label={desc}>
+        {sessoes.map((x) => (
+          <div key={x.label} className="flex h-full flex-col justify-end gap-0.5" title={`${x.presentes} presentes, ${x.faltas} faltas, ${x.emergencia} emergências`}>
+            {x.emergencia > 0 && <span className="rounded-[5px] bg-destructive" style={{ height: `${(x.emergencia / max) * 100}%` }} />}
+            {x.faltas > 0 && <span className="rounded-[5px] bg-brand-gold" style={{ height: `${(x.faltas / max) * 100}%` }} />}
+            <span className="rounded-[5px] bg-primary" style={{ height: `${(x.presentes / max) * 100}%` }} />
           </div>
         ))}
       </div>
-    </div>
+      <div className="mt-2 grid gap-2 text-center text-xs text-muted-foreground" style={cols}>
+        {sessoes.map((x) => (
+          <span key={x.label}>{x.label}</span>
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted-foreground">
+        <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px] bg-primary" />Presentes</span>
+        <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px] bg-brand-gold" />Faltas</span>
+        <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px] bg-destructive" />Emergências</span>
+      </div>
+    </>
   );
 }
 
-function OcupacaoGauge({ pct }: { pct: number }) {
-  const data = [{ name: "Ocupação", value: pct, fill: C.primary }];
+function DashboardSkeleton() {
   return (
-    <div className="relative h-[180px]">
-      <ResponsiveContainer width="100%" height="100%">
-        <RadialBarChart
-          innerRadius="70%"
-          outerRadius="100%"
-          data={data}
-          startAngle={210}
-          endAngle={-30}
-          barSize={16}
-        >
-          <PolarAngleAxis type="number" domain={[0, 100]} tick={false} />
-          <RadialBar background={{ fill: C.mutedBg }} dataKey="value" cornerRadius={8} />
-        </RadialBarChart>
-      </ResponsiveContainer>
-      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-        <div className="text-3xl font-bold text-foreground">{pct}%</div>
-        <div className="text-xs text-muted-foreground">ocupação média</div>
+    <div className="space-y-5" aria-busy="true" aria-label="Carregando o painel">
+      <div className="h-24 animate-pulse rounded-3xl bg-muted" />
+      <div className="h-48 animate-pulse rounded-3xl bg-muted" />
+      <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <div className="h-72 animate-pulse rounded-3xl bg-muted" />
+        <div className="h-72 animate-pulse rounded-3xl bg-muted" />
       </div>
     </div>
   );
@@ -774,7 +532,10 @@ async function fetchAdminStats() {
     .slice()
     .sort((a, b) => a.numero - b.numero)
     .map((m) => ({
-      nome: `M${m.numero}`,
+      id: m.id,
+      numero: m.numero,
+      nome: m.nome || `Maca ${m.numero}`,
+      lotacao: m.lotacao_max ?? 10,
       ocupados: ocupacaoPorMaca.get(m.id) ?? 0,
       cor: m.cor_hex,
     }));
@@ -891,86 +652,3 @@ function build30dSeries(timestamps: string[]) {
 }
 
 
-function ModoBanner({
-  sessaoRef,
-  esperados,
-  registrados,
-}: {
-  sessaoRef: { extenso: string; isToday: boolean; isPast: boolean; ehDiaDeAtendimento: boolean };
-  esperados: number;
-  registrados: number;
-}) {
-  const emSessao = sessaoRef.ehDiaDeAtendimento && sessaoRef.isToday;
-  return (
-    <div className={cn("rounded-xl border border-l-4 bg-card p-5 shadow-sm", emSessao ? "border-l-emerald-500" : "border-l-primary")}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className={cn("text-xs font-semibold uppercase tracking-wide", emSessao ? "text-emerald-800" : "text-primary")}>
-            {emSessao ? "Modo sessão — hoje tem atendimento" : "Modo espera — fora de dia de atendimento"}
-          </div>
-          <div className="mt-1 text-lg font-semibold font-['Playfair_Display'] text-foreground">
-            {emSessao ? "Sessão de hoje" : sessaoRef.isPast ? "Última sessão" : "Próxima sessão"}: {sessaoRef.extenso}
-          </div>
-          <div className="mt-0.5 text-sm text-muted-foreground">
-            {esperados} consulentes esperados · {registrados} registros lançados
-          </div>
-        </div>
-        <Link
-          to="/medium"
-          className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-        >
-          <TimerReset className="h-4 w-4" />
-          {emSessao ? "Lançar sessão" : "Ver macas"}
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function OcupacaoBar({
-  ocupados,
-  capacidade,
-  diaLabel: dia,
-}: {
-  ocupados: number;
-  capacidade: number;
-  diaLabel: string;
-}) {
-  const livres = Math.max(capacidade - ocupados, 0);
-  const pct = capacidade === 0 ? 0 : Math.round((ocupados / capacidade) * 100);
-  return (
-    <div className="mt-5 rounded-lg bg-muted p-4">
-      <div className="flex items-baseline justify-between text-sm">
-        <span className="text-foreground">
-          Vagas livres na {dia.toLowerCase()}: <strong>{livres}</strong> de {capacidade}
-        </span>
-        <span className="text-muted-foreground">{pct}% ocupado</span>
-      </div>
-      <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-border">
-        <div
-          className={cn("h-full rounded-full transition-all", pct >= 90 ? "bg-destructive" : pct >= 70 ? "bg-amber-500" : "bg-primary")}
-          style={{ width: `${Math.min(pct, 100)}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-4" aria-busy="true" aria-label="Carregando indicadores">
-      <div className="h-24 animate-pulse rounded-xl bg-muted" />
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
-        ))}
-      </div>
-      <div className="h-64 animate-pulse rounded-xl bg-muted" />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="h-32 animate-pulse rounded-xl bg-muted" />
-        ))}
-      </div>
-    </div>
-  );
-}
