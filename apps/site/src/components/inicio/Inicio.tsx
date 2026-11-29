@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue, type Variants } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue, type Variants } from "framer-motion";
+import useEmblaCarousel from "embla-carousel-react";
 import { ArrowLeft, ArrowRight, MapPin, MessageCircle, Mail, Instagram, Youtube } from "lucide-react";
 import { hojeISO, MESES, usePalestras, useProjetos, type Palestra } from "@/lib/site-dados";
 import { SEMANA, diaDeHojeNoLar, useSituacaoDaCasa, type Trabalho } from "./agenda-casa";
@@ -163,6 +164,18 @@ const PASSOS: { nome: string; texto: string; foto?: string; alt?: string }[] = [
 
 // No computador, a seção fica presa na tela e a rolagem vai abrindo um passo de cada vez.
 // Clicar num passo leva a rolagem até ele, então as duas formas andam juntas. No celular, só o toque.
+function useMidia(consulta: string) {
+  const [bate, setBate] = useState(() => typeof window !== "undefined" && window.matchMedia(consulta).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(consulta);
+    const ver = () => setBate(mq.matches);
+    ver();
+    mq.addEventListener("change", ver);
+    return () => mq.removeEventListener("change", ver);
+  }, [consulta]);
+  return bate;
+}
+
 function useRolagemGuiada() {
   const [ativa, setAtiva] = useState(false);
   useEffect(() => {
@@ -176,7 +189,7 @@ function useRolagemGuiada() {
 }
 
 // Quanto se rola (em fração da altura da janela) para avançar um passo na rolagem guiada.
-const PASSO_ROLAGEM = 0.55;
+const PASSO_ROLAGEM = 0.6;
 // Depois que o 5º passo abre, a seção segura mais esta fração de um passo e então solta a rolagem.
 const FOLGA_FINAL = 0.35;
 const TOPO_PALCO = 84;
@@ -189,6 +202,10 @@ function PrimeiraVisita() {
   // Altura do palco e da janela, medidas. O trilho tem a altura do palco mais o percurso dos passos,
   // então ele acaba logo depois de o último passo abrir e não sobra área vazia embaixo.
   const [medidas, setMedidas] = useState({ palco: 0, janela: 0 });
+  const celular = useMidia("(max-width: 767px)");
+  // Nos últimos 10% do percurso, o palco recua para 0.97 antes de soltar o sticky.
+  const progresso = useMotionValue(0);
+  const escalaPalco = useTransform(progresso, [0.9, 1], [1, 0.97]);
 
   useEffect(() => {
     if (!guiada) return;
@@ -214,13 +231,14 @@ function PrimeiraVisita() {
       if (!t) return;
       const andou = Math.min(Math.max(-t.getBoundingClientRect().top + TOPO_PALCO, 0), curso);
       setAberto(Math.min(PASSOS.length - 1, Math.floor(andou / passoPx)));
+      progresso.set(curso > 0 ? andou / curso : 0);
     };
     const aoRolar = () => { if (!quadro) quadro = requestAnimationFrame(medir); };
     medir();
     window.addEventListener("scroll", aoRolar, { passive: true });
     window.addEventListener("resize", aoRolar);
     return () => { window.removeEventListener("scroll", aoRolar); window.removeEventListener("resize", aoRolar); cancelAnimationFrame(quadro); };
-  }, [guiada, passoPx, curso]);
+  }, [guiada, passoPx, curso, progresso]);
 
   // Fora da rolagem guiada, a sanfona avança sozinha a cada 5s. Pausa com o mouse em cima,
   // com o foco dentro dela ou com a aba oculta, e fica desligada com "reduzir movimento".
@@ -253,7 +271,7 @@ function PrimeiraVisita() {
     <section className="ini-visita" id="primeira-visita" aria-labelledby="ini-visita-t">
       <div ref={trilho} className={guiada ? "ini-visita__trilho ini-visita__trilho--guiado" : "ini-visita__trilho"}
         style={guiada && medidas.palco ? { height: medidas.palco + curso } : undefined}>
-        <div ref={palco} className="ini-visita__palco">
+        <motion.div ref={palco} className="ini-visita__palco" style={{ scale: guiada ? escalaPalco : 1 }}>
           <div className="ini-visita__intro">
             <h2 id="ini-visita-t" className="ini-titulo">Sua primeira visita</h2>
             <div>
@@ -264,6 +282,9 @@ function PrimeiraVisita() {
               <Link to="/atendimentos" className="ini-link">Saiba como funciona cada atendimento <ArrowRight size={18} /></Link>
             </div>
           </div>
+          {celular ? (
+            <CarrosselPassos aberto={aberto} escolher={setAberto} pausar={() => setPausada((p) => ({ ...p, mouse: true }))} />
+          ) : (
           <ol
             className="ini-sanfona"
             onMouseEnter={() => setPausada((p) => ({ ...p, mouse: true }))}
@@ -276,25 +297,74 @@ function PrimeiraVisita() {
                 <button type="button" className="ini-sanfona__botao" aria-expanded={aberto === i} onClick={() => escolher(i)}>
                   <span className="ini-sanfona__nome">{p.nome}</span>
                 </button>
-                <div className="ini-sanfona__conteudo" hidden={aberto !== i}>
-                  <div className="ini-sanfona__texto">
-                    <span className="ini-sanfona__passo">Passo {i + 1} de {PASSOS.length}</span>
-                    <h3 className="ini-titulo">{p.nome}</h3>
-                    <p className="ini-corpo">{p.texto}</p>
-                  </div>
-                  {p.foto && <img src={p.foto} alt={p.alt ?? ""} className="ini-sanfona__foto" width={700} height={500} loading="lazy" />}
-                </div>
+                <AnimatePresence mode="wait">
+                  {aberto === i && (
+                    <motion.div key="conteudo" className="ini-sanfona__conteudo" exit={{ opacity: 0, transition: { duration: reduzir ? 0 : 0.12 } }}>
+                      <motion.div className="ini-sanfona__texto"
+                        initial={{ opacity: 0, y: reduzir ? 0 : 12 }} animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: reduzir ? 0 : 0.5, delay: reduzir ? 0 : 0.15, ease: EASE }}>
+                        <span className="ini-sanfona__passo">Passo {i + 1} de {PASSOS.length}</span>
+                        <h3 className="ini-titulo">{p.nome}</h3>
+                        <p className="ini-corpo">{p.texto}</p>
+                      </motion.div>
+                      {p.foto && (
+                        <motion.img src={p.foto} alt={p.alt ?? ""} className="ini-sanfona__foto" width={700} height={500} loading="lazy"
+                          initial={{ opacity: 0, scale: reduzir ? 1 : 1.05 }} animate={{ opacity: 1, scale: 1 }}
+                          transition={{ duration: reduzir ? 0 : 0.6, delay: reduzir ? 0 : 0.15, ease: EASE }} />
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </li>
             ))}
           </ol>
+          )}
           {guiada && (
             <div className="ini-visita__pontos" aria-hidden="true">
               {PASSOS.map((p, i) => <span key={p.nome} className={i === aberto ? "ativo" : i < aberto ? "feito" : ""} />)}
             </div>
           )}
-        </div>
+        </motion.div>
       </div>
     </section>
+  );
+}
+
+// Abaixo de 768px, os passos viram um carrossel com swipe, um passo por slide e indicadores clicáveis.
+function CarrosselPassos({ aberto, escolher, pausar }: { aberto: number; escolher: (i: number) => void; pausar: () => void }) {
+  const reduzir = useReducedMotion();
+  const [viewport, api] = useEmblaCarousel({ align: "start", duration: reduzir ? 1 : 25 });
+  useEffect(() => {
+    if (!api) return;
+    const aoSelecionar = () => escolher(api.selectedScrollSnap());
+    api.on("select", aoSelecionar);
+    api.on("pointerDown", pausar);
+    return () => { api.off("select", aoSelecionar); api.off("pointerDown", pausar); };
+  }, [api, escolher, pausar]);
+  useEffect(() => {
+    if (api && api.selectedScrollSnap() !== aberto) api.scrollTo(aberto, !!reduzir);
+  }, [api, aberto, reduzir]);
+  return (
+    <div className="ini-passos" onFocus={pausar}>
+      <div className="ini-passos__viewport" ref={viewport}>
+        <ol className="ini-passos__faixa">
+          {PASSOS.map((p, i) => (
+            <li key={p.nome} className={`ini-passos__slide ini-tom-${i}`} aria-roledescription="slide" aria-label={`Passo ${i + 1} de ${PASSOS.length}`}>
+              <span className="ini-sanfona__passo">Passo {i + 1} de {PASSOS.length}</span>
+              <h3 className="ini-titulo">{p.nome}</h3>
+              <p className="ini-corpo">{p.texto}</p>
+              {p.foto && <img src={p.foto} alt={p.alt ?? ""} className="ini-passos__foto" width={700} height={500} loading="lazy" />}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="ini-passos__pontos">
+        {PASSOS.map((p, i) => (
+          <button key={p.nome} type="button" className={i === aberto ? "ativo" : ""} aria-label={`Ir para o passo ${i + 1}: ${p.nome}`}
+            aria-current={i === aberto ? "step" : undefined} onClick={() => { pausar(); escolher(i); }} />
+        ))}
+      </div>
+    </div>
   );
 }
 

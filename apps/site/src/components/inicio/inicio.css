@@ -163,6 +163,17 @@
 .ini-sanfona__conteudo[hidden] { display: none; }
 .ini-sanfona__conteudo .ini-corpo { font-size: 19px; max-width: 40ch; }
 
+/* Carrossel dos passos (abaixo de 768px) */
+.ini-passos__viewport { overflow: hidden; border-radius: var(--ini-raio); }
+.ini-passos__faixa { list-style: none; margin: 0; padding: 0; display: flex; touch-action: pan-y pinch-zoom; }
+.ini-passos__slide { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 28px 22px 30px; }
+.ini-passos__slide .ini-titulo { font-size: 28px; }
+.ini-passos__foto { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 18px; margin-top: 8px; }
+.ini-passos__pontos { display: flex; justify-content: center; gap: 4px; margin-top: 14px; }
+.ini-passos__pontos button { width: 44px; height: 44px; border: 0; background: transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.ini-passos__pontos button::before { content: ""; width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--ini-azul); transition: background .2s, transform .2s; }
+.ini-passos__pontos button.ativo::before { background: var(--ini-ouro); border-color: var(--ini-ouro); transform: scale(1.25); }
+
 /* ───────── 4. Semana ───────── */
 .ini-semana { padding: var(--ini-secao) var(--ini-gut); background: var(--ini-papel); }
 .ini-semana__cabeca { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px 32px; margin-bottom: 44px; }
