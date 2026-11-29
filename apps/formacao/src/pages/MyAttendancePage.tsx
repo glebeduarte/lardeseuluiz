@@ -10,7 +10,7 @@ import { CheckCircle2, Circle, ChevronDown, ClipboardCheck } from 'lucide-react'
 // Situação do aluno em cada curso em que está inscrito.
 // Aprovado = presença mínima (mesma regra do painel de presença da gestão) E aprovação em todas as
 // avaliações publicadas do curso. Presença conta pelo link de presença ou pela aula marcada como concluída.
-const MINIMO_PRESENCA = 75;
+const MINIMO_PRESENCA = 70;
 const NOTA_MINIMA_AVALIACAO = 70;
 
 interface Aula { id: string; titulo: string; modulo: string; presente: boolean }
