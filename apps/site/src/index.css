@@ -1442,6 +1442,13 @@
   box-shadow: 0 4px 20px hsl(var(--accent) / 0.4);
 }
 .site-nav__cta::after { display: none !important; }
+.site-nav__perfil {
+  display: inline-flex !important; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: hsl(0 0% 100% / 0.14);
+}
+.site-nav--scrolled .site-nav__perfil { background: hsl(var(--primary) / 0.08); }
+.site-nav__perfil::after { display: none !important; }
 
 .site-nav__toggle {
   display: none; flex-direction: column; gap: 5px;

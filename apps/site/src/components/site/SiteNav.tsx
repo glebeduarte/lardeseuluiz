@@ -1,19 +1,18 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Link } from "react-router-dom";
+import { User } from "lucide-react";
 import logoLSL from "@/assets/logo-lsl.png";
 
 import { useAuth } from "@/hooks/useAuth";
 
-// Navegação da plataforma: páginas próprias para agenda, atendimentos, cursos, ações sociais e a casa.
+// Navegação do site público: cinco destinos, o perfil como ícone e o botão de atendimento.
 const links: { href: string; label: string; isRoute?: boolean; external?: boolean }[] = [
-  { href: "#semana", label: "Horários" },
-  { href: "/agenda", label: "Agenda", isRoute: true },
   { href: "/atendimentos", label: "Atendimento", isRoute: true },
-  { href: "/formacao/", label: "Cursos", external: true },
+  { href: "/agenda", label: "Agenda", isRoute: true },
+  { href: "#formacao", label: "Estudos" },
   { href: "#acoes", label: "Ações sociais" },
-  { href: "/a-casa", label: "A Casa", isRoute: true },
-  { href: "#visite", label: "Como chegar" },
+  { href: "/a-casa", label: "A casa", isRoute: true },
 ];
 
 const SiteNav = ({ solida = false }: { solida?: boolean }) => {
@@ -72,13 +71,19 @@ const SiteNav = ({ solida = false }: { solida?: boolean }) => {
           </li>
         ))}
         <li>
-          <Link to={user ? "/app/perfil" : "/login"} onClick={() => setMenuOpen(false)}>
-            {user ? "Meu perfil" : "Entrar"}
+          <Link
+            to={user ? "/app/perfil" : "/login"}
+            className="site-nav__perfil"
+            aria-label={user ? "Meu perfil" : "Entrar"}
+            title={user ? "Meu perfil" : "Entrar"}
+            onClick={() => setMenuOpen(false)}
+          >
+            <User size={20} aria-hidden="true" />
           </Link>
         </li>
         <li>
           <Link to="/atendimentos" className="site-nav__cta" onClick={() => setMenuOpen(false)}>
-            Quero receber atendimento
+            Quero ser atendido
           </Link>
         </li>
       </ul>
