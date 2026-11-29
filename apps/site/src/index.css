@@ -1367,8 +1367,9 @@
   padding: 0 clamp(20px, 5vw, 80px);
   height: 68px;
   display: flex; align-items: center; justify-content: space-between;
-  transition: background .4s var(--ease), box-shadow .4s var(--ease);
+  transition: background .4s var(--ease), box-shadow .4s var(--ease), height .2s var(--ease);
 }
+.site-nav--compacta { height: 60px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .site-nav--scrolled {
   background: hsl(0 0% 100% / 0.96);
   backdrop-filter: blur(16px);

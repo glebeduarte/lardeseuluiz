@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { User } from "lucide-react";
@@ -22,11 +23,32 @@ const SiteNav = ({ solida = false }: { solida?: boolean }) => {
   const location = useLocation();
   const { user } = useAuth();
 
+  // Depois de 80px a barra fica mais baixa (72 → 60px) e com fundo desfocado.
+  // Rolando para baixo ela some; rolando para cima, volta.
+  const reduzir = useReducedMotion();
+  const { scrollY } = useScroll();
+  const [compacta, setCompacta] = useState(false);
+  const [oculta, setOculta] = useState(false);
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const antes = scrollY.getPrevious() ?? 0;
+    setScrolled(y > 60);
+    setCompacta(y > 80);
+    if (Math.abs(y - antes) < 4) return;
+    setOculta(y > 80 && y > antes);
+  });
+  useEffect(() => { if (menuOpen) setOculta(false); }, [menuOpen]);
+
+  // A altura atual da barra vira --site-nav-altura, usada no scroll-margin-top das âncoras.
+  const barra = useRef<HTMLElement>(null);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    const el = barra.current;
+    if (!el) return;
+    const publicar = () => document.documentElement.style.setProperty("--site-nav-altura", `${el.offsetHeight}px`);
+    publicar();
+    el.addEventListener("transitionend", publicar);
+    window.addEventListener("resize", publicar);
+    return () => { el.removeEventListener("transitionend", publicar); window.removeEventListener("resize", publicar); };
+  }, [compacta]);
 
   const handleAnchorClick = (e: React.MouseEvent, hash: string) => {
     e.preventDefault();
@@ -40,9 +62,12 @@ const SiteNav = ({ solida = false }: { solida?: boolean }) => {
   };
 
   return (
-    <nav
-      className={`site-nav ${scrolled || solida ? "site-nav--scrolled" : ""}`}
+    <motion.nav
+      ref={barra}
+      className={`site-nav ${scrolled || solida ? "site-nav--scrolled" : ""}${compacta ? " site-nav--compacta" : ""}`}
       aria-label="Navegação principal"
+      animate={{ y: oculta && !menuOpen ? "-100%" : "0%" }}
+      transition={{ duration: reduzir ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
     >
       <Link className="site-nav__brand" to="/">
         <img src={logoLSL} alt="Lar de Seu Luiz" className="site-nav__logo-img" />
@@ -96,7 +121,7 @@ const SiteNav = ({ solida = false }: { solida?: boolean }) => {
       >
         <span className={`site-nav__hamburger ${menuOpen ? "open" : ""}`} />
       </button>
-    </nav>
+    </motion.nav>
   );
 };
 

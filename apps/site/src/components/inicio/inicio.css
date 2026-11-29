@@ -69,6 +69,7 @@
 
 /* Barra do site nesta página: sempre clara, nas mesmas margens da página. */
 .ini-pagina .site-nav { padding: 0 var(--ini-gut); height: 72px; background: rgb(255 255 255 / .97); box-shadow: none; }
+.ini-pagina .site-nav.site-nav--compacta { height: 60px; background: rgb(255 255 255 / .86); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 1px 0 rgb(15 31 61 / .08); }
 .ini-pagina .site-nav .site-nav__name { color: var(--ini-azul-escuro); }
 .ini-pagina .site-nav .site-nav__subtitle { font-size: 14px; }
 .ini-pagina .site-nav .site-nav__links { gap: 26px; }
@@ -434,7 +435,7 @@
   .ini-rodape__foto img { object-position: 72% 100%; }
 }
 
-.ini section[id] { scroll-margin-top: 80px; }
+.ini section[id] { scroll-margin-top: var(--site-nav-altura, 72px); }
 
 .ini-acoes__setas--baixo { display: none; }
 @media (max-width: 900px) {
