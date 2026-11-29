@@ -11,6 +11,7 @@ import { CheckCircle2, Circle, ChevronDown, ClipboardCheck } from 'lucide-react'
 // Aprovado = presença mínima (mesma regra do painel de presença da gestão) E aprovação em todas as
 // avaliações publicadas do curso. Presença conta pelo link de presença ou pela aula marcada como concluída.
 const MINIMO_PRESENCA = 75;
+const NOTA_MINIMA_AVALIACAO = 70;
 
 interface Aula { id: string; titulo: string; modulo: string; presente: boolean }
 interface Avaliacao { id: string; titulo: string; situacao: 'aprovada' | 'refazer' | 'pendente'; nota: number | null }
@@ -65,7 +66,7 @@ async function carregar(userId: string): Promise<SituacaoCurso[]> {
 
     const avaliacoes: Avaliacao[] = avals.filter((a) => a.course_id === c.id).map((a) => {
       const minhas = (tentativas ?? []).filter((t) => t.assessment_id === a.id);
-      const aprovada = minhas.find((t) => t.passed);
+      const aprovada = minhas.find((t) => (t.score ?? 0) >= NOTA_MINIMA_AVALIACAO);
       if (aprovada) return { id: a.id, titulo: a.title, situacao: 'aprovada', nota: aprovada.score };
       if (minhas.length) return { id: a.id, titulo: a.title, situacao: 'refazer', nota: minhas[0].score };
       return { id: a.id, titulo: a.title, situacao: 'pendente', nota: null };
@@ -201,7 +202,7 @@ export default function MyAttendancePage() {
   return (
     <DashboardLayout>
       <PaginaAluno titulo="Minha frequência"
-        descricao={`Sua situação em cada curso. Para ser aprovado, é preciso ter ${MINIMO_PRESENCA}% de presença e ser aprovado em todas as avaliações do curso.`}>
+        descricao={`Sua situação em cada curso. Para ser aprovado, é preciso ter ${MINIMO_PRESENCA}% de presença e tirar pelo menos ${NOTA_MINIMA_AVALIACAO}% em cada avaliação do curso.`}>
         {isLoading ? (
           <div className="space-y-4" aria-busy="true" aria-label="Carregando sua frequência">
             {[0, 1].map((k) => <div key={k} className="h-48 rounded-xl bg-[#111]" />)}
