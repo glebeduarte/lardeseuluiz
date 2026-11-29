@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue, type Variants } from "framer-motion";
 import { ArrowLeft, ArrowRight, MapPin, MessageCircle, Mail, Instagram, Youtube } from "lucide-react";
 import { hojeISO, MESES, usePalestras, useProjetos, type Palestra } from "@/lib/site-dados";
 import { SEMANA, diaDeHojeNoLar, useSituacaoDaCasa, type Trabalho } from "./agenda-casa";
@@ -99,21 +99,55 @@ function Abertura({ palestras }: { palestras: Palestra[] }) {
 }
 
 /* ───────── 2. Convite ───────── */
-const Miniatura = ({ src, alt }: { src: string; alt: string }) => (
-  <span className="ini-mini"><img src={src} alt={alt} width={80} height={80} loading="lazy" /></span>
-);
+// O texto acende palavra por palavra conforme a rolagem; cada foto redonda cresce quando a palavra antes dela acende.
+type TrechoConvite = { palavra: string } | { foto: string; alt: string; depois: string };
+const CONVITE: TrechoConvite[] = [
+  ..."Aqui ninguém paga nada. Tem acolhimento".split(" ").map((palavra) => ({ palavra })),
+  { foto: jardim, alt: "O jardim da casa", depois: "," },
+  ..."cuidado com a saúde".split(" ").map((palavra) => ({ palavra })),
+  { foto: "/imagens/saude-lar-event.jpg", alt: "Voluntárias atendendo na ação Saúde no Lar", depois: "," },
+  ..."festa das crianças".split(" ").map((palavra) => ({ palavra })),
+  { foto: "/imagens/dia-criancas-event.jpg", alt: "Crianças brincando no Dia das Crianças", depois: "" },
+  ..."e sopa quente.".split(" ").map((palavra) => ({ palavra })),
+];
+const TOTAL_PALAVRAS = CONVITE.filter((t) => "palavra" in t).length;
+
+function PalavraConvite({ progresso, i, children }: { progresso: MotionValue<number>; i: number; children: ReactNode }) {
+  const opacity = useTransform(progresso, [i / TOTAL_PALAVRAS, (i + 1) / TOTAL_PALAVRAS], [0.25, 1]);
+  return <motion.span style={{ opacity }}>{children}</motion.span>;
+}
+
+function FotoConvite({ progresso, i, src, alt }: { progresso: MotionValue<number>; i: number; src: string; alt: string }) {
+  // i é o índice da palavra anterior: a foto cresce no mesmo trecho de rolagem em que ela acende.
+  const scale = useTransform(progresso, [i / TOTAL_PALAVRAS, (i + 1) / TOTAL_PALAVRAS], [0, 1]);
+  return (
+    <motion.span className="ini-mini" style={{ scale }}>
+      <img src={src} alt={alt} width={80} height={80} loading="lazy" />
+    </motion.span>
+  );
+}
 
 function Convite() {
-  const surgir = useSurgir();
+  const reduzir = useReducedMotion();
+  const texto = useRef<HTMLParagraphElement>(null);
+  const { scrollYProgress } = useScroll({ target: texto, offset: ["start 80%", "end 40%"] });
+  // Com "reduzir movimento", o texto fica aceso e as fotos aparecem inteiras, sem acompanhar a rolagem.
+  const progresso = useTransform(scrollYProgress, (v) => (reduzir ? 1 : v));
+  let n = -1;
   return (
     <section className="ini-convite" aria-labelledby="ini-convite-t">
       <h2 id="ini-convite-t" className="ini-oculto">O que você encontra aqui</h2>
-      <motion.p className="ini-convite__texto" {...surgir()}>
-        Aqui ninguém paga nada. Tem acolhimento <Miniatura src={jardim} alt="O jardim da casa" />, cuidado
-        com a saúde <Miniatura src="/imagens/saude-lar-event.jpg" alt="Voluntárias atendendo na ação Saúde no Lar" />, festa
-        das crianças <Miniatura src="/imagens/dia-criancas-event.jpg" alt="Crianças brincando no Dia das Crianças" /> e
-        sopa quente.
-      </motion.p>
+      <p ref={texto} className="ini-convite__texto">
+        {CONVITE.map((t, k) => {
+          if ("palavra" in t) {
+            n += 1;
+            return <span key={k}>{k > 0 && " "}<PalavraConvite progresso={progresso} i={n}>{t.palavra}</PalavraConvite></span>;
+          }
+          return (
+            <span key={k}>{" "}<FotoConvite progresso={progresso} i={Math.max(n, 0)} src={t.foto} alt={t.alt} />{t.depois}</span>
+          );
+        })}
+      </p>
     </section>
   );
 }
