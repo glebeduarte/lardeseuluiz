@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ImageUpload } from '@/components/ImageUpload';
+import { GerarCapaCurso } from '@/components/admin/GerarCapaCurso';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
@@ -552,14 +553,20 @@ export default function CourseFormPage() {
             <CardHeader><CardTitle className="font-['Playfair_Display'] text-lg">Imagens</CardTitle></CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-2">
-                <Label>Thumbnail (Capa do Card)</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label>Thumbnail (Capa do Card)</Label>
+                  <GerarCapaCurso titulo={form.title} descricao={form.description} formato="card" pasta="thumbnails" aoUsar={(url) => setForm((f) => ({ ...f, thumbnail_url: url }))} />
+                </div>
                 <p className="text-sm text-muted-foreground mb-2">
                   Envie uma imagem em formato retrato (4:5). Tamanho recomendado: 800x1000px.
                 </p>
                 <ImageUpload value={form.thumbnail_url} onChange={(url) => setForm({ ...form, thumbnail_url: url })} bucket="course-assets" folder="thumbnails" />
               </div>
               <div className="space-y-2">
-                <Label>Cover (Imagem de Fundo)</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label>Cover (Imagem de Fundo)</Label>
+                  <GerarCapaCurso titulo={form.title} descricao={form.description} formato="capa" pasta="covers" aoUsar={(url) => setForm((f) => ({ ...f, cover_url: url }))} />
+                </div>
                 <p className="text-sm text-muted-foreground mb-2">
                   Imagem fullscreen exibida na página do curso. Proporção 21:9 recomendada.
                 </p>
