@@ -33,12 +33,13 @@ interface Entry {
   tipo: 'aula' | 'feriado' | 'recesso' | 'encerramento' | 'extra';
 }
 
-const MODULOS = ['', 'Módulo I', 'Módulo II', 'Módulo III', 'Módulo IV', 'Módulo V', 'Módulo VI', 'Módulo VII', 'Módulo VIII'];
+const MODULOS = ['', 'Módulo I', 'Módulo II', 'Módulo III', 'Módulo IV', 'Módulo V', 'Módulo VI', 'Módulo VII', 'Módulo VIII', 'Módulo IX', 'Módulo X', 'Módulo XI', 'Módulo XII', 'Módulo XIII', 'Módulo XIV'];
 const TIPOS: Entry['tipo'][] = ['aula', 'feriado', 'recesso', 'encerramento', 'extra'];
 
 const COURSE_OPTIONS: { code: string; label: string }[] = [
   { code: 'ESDE_I', label: 'ESDE I' },
   { code: 'ESDE_II', label: 'ESDE II' },
+  { code: 'ESDE_III', label: 'ESDE III' },
 ];
 
 const moduloColors: Record<string, string> = {
@@ -51,6 +52,12 @@ const moduloColors: Record<string, string> = {
   'Módulo VI': 'bg-primary/10 text-primary border-primary/30',
   'Módulo VII': 'bg-accent/20 text-accent-foreground border-accent/40',
   'Módulo VIII': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  'Módulo IX': 'bg-primary/10 text-primary border-primary/30',
+  'Módulo X': 'bg-accent/20 text-accent-foreground border-accent/40',
+  'Módulo XI': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  'Módulo XII': 'bg-amber-100 text-amber-800 border-amber-300',
+  'Módulo XIII': 'bg-sky-100 text-sky-800 border-sky-300',
+  'Módulo XIV': 'bg-primary/10 text-primary border-primary/30',
 };
 
 const emptyEntry = (courseCode: string): Omit<Entry, 'id'> => ({

@@ -186,7 +186,7 @@ export function FaixaAoVivo({ e }: { e: EncontroAoVivo }) {
         {ehHoje ? (
           <a href={SALA_MEET} target="_blank" rel="noreferrer" className="aluno-botao aluno-botao--principal">Entrar na sala</a>
         ) : (
-          <Link to={e.cursoTitulo.includes('II') ? '/esde/calendario/ESDE_II' : '/esde/calendario'} className="aluno-botao aluno-botao--secundario">Ver o calendário</Link>
+          <Link to={`/esde/calendario/${e.cursoTitulo.trim().replace(/\s+/g, '_').toUpperCase()}`} className="aluno-botao aluno-botao--secundario">Ver o calendário</Link>
         )}
       </div>
     </section>
