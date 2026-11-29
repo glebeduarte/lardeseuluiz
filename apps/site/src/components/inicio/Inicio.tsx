@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue, type Variants } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
@@ -16,15 +16,73 @@ const MAPA = "https://www.google.com/maps/search/?api=1&query=Lar+de+Seu+Luiz+Ru
 const EASE = [0.22, 1, 0.36, 1] as const;
 const VIEWPORT = { once: true, amount: 0.2 } as const;
 
-// Entrada de um bloco ao aparecer na tela. Com "reduzir movimento" ligado, aparece sem deslocamento.
-function useSurgir() {
+// Entradas da home. Com "reduzir movimento", tudo aparece sem deslocamento e com duração 0.
+function useEntradas() {
   const reduzir = useReducedMotion();
-  return (atraso = 0) => ({
-    initial: { opacity: 0, y: reduzir ? 0 : 16 },
-    whileInView: { opacity: 1, y: 0 },
-    viewport: VIEWPORT,
-    transition: { duration: reduzir ? 0 : 0.6, delay: reduzir ? 0 : atraso, ease: EASE },
-  });
+  const dur = (d: number) => (reduzir ? 0 : d);
+  return {
+    // Títulos: cada linha sobe de dentro de uma máscara (y 100% → 0), 0.08s depois da anterior.
+    // Use com <Linhas texto="..." /> dentro do título.
+    revelarTitulo: { initial: "oculto", whileInView: "visivel", viewport: VIEWPORT },
+    // Fotos em círculo: abrem do centro, com clip-path, em 0.8s.
+    abrirFoto: {
+      initial: { clipPath: reduzir ? "circle(50% at 50% 50%)" : "circle(0% at 50% 50%)" },
+      whileInView: { clipPath: "circle(50% at 50% 50%)" },
+      viewport: VIEWPORT,
+      transition: { duration: dur(0.8), ease: EASE },
+    },
+    // Cards grandes: aparecem e assentam de 0.96 para 1.
+    chegarCard: {
+      initial: { opacity: 0, scale: reduzir ? 1 : 0.96 },
+      whileInView: { opacity: 1, scale: 1 },
+      viewport: VIEWPORT,
+      transition: { duration: dur(0.6), ease: EASE },
+    },
+    // Parágrafos e blocos de texto: só o fade, sem deslocamento.
+    aparecer: (atraso = 0) => ({
+      initial: { opacity: 0 },
+      whileInView: { opacity: 1 },
+      viewport: VIEWPORT,
+      transition: { duration: dur(0.6), delay: reduzir ? 0 : atraso, ease: EASE },
+    }),
+  };
+}
+
+// Divide o título em palavras com máscara e descobre em que linha cada uma caiu,
+// para que a linha inteira suba junto, 0.08s depois da linha anterior.
+const LINHA_PASSO = 0.08;
+function Linhas({ texto }: { texto: string }) {
+  const reduzir = useReducedMotion();
+  const caixa = useRef<HTMLSpanElement>(null);
+  const palavras = texto.split(" ");
+  const [linhaDe, setLinhaDe] = useState<number[]>(() => palavras.map(() => 0));
+  useLayoutEffect(() => {
+    const el = caixa.current;
+    if (!el) return;
+    const medir = () => {
+      const tops = Array.from(el.querySelectorAll<HTMLElement>(".ini-linha")).map((w) => w.offsetTop);
+      const unicos = [...new Set(tops)].sort((x, y) => x - y);
+      setLinhaDe(tops.map((t) => unicos.indexOf(t)));
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [texto]);
+  const variantes: Variants = {
+    oculto: { y: reduzir ? "0%" : "100%" },
+    visivel: (l: number) => ({ y: "0%", transition: { duration: reduzir ? 0 : 0.7, delay: reduzir ? 0 : l * LINHA_PASSO, ease: EASE } }),
+  };
+  return (
+    <span ref={caixa}>
+      {palavras.map((p, i) => (
+        <span key={i}>
+          {i > 0 && " "}
+          <span className="ini-linha"><motion.span custom={linhaDe[i] ?? 0} variants={variantes}>{p}</motion.span></span>
+        </span>
+      ))}
+    </span>
+  );
 }
 
 // Listas: o container dispara a entrada e os itens entram em cascata de 0.04s.
@@ -72,7 +130,7 @@ function Abertura({ palestras }: { palestras: Palestra[] }) {
       <motion.div className="ini-abertura__cartao" initial={{ opacity: 0, y: reduzir ? 0 : 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduzir ? 0 : 0.6, ease: EASE }}>
         <div className="ini-abertura__titulo">
           <span className="ini-abertura__brilho" aria-hidden="true" />
-          <h1 id="ini-titulo" className="ini-display">Venha como você&nbsp;é.</h1>
+          <motion.h1 id="ini-titulo" className="ini-display" initial="oculto" animate="visivel"><Linhas texto={"Venha como você\u00a0é."} /></motion.h1>
         </div>
         <p className="ini-abertura__frase">
           O Lar de Seu Luiz é uma casa espiritualista na Colônia do Pium, em Nísia Floresta/RN.
@@ -196,6 +254,7 @@ const TOPO_PALCO = 84;
 
 function PrimeiraVisita() {
   const [aberto, setAberto] = useState(0);
+  const { revelarTitulo } = useEntradas();
   const guiada = useRolagemGuiada();
   const trilho = useRef<HTMLDivElement>(null);
   const palco = useRef<HTMLDivElement>(null);
@@ -273,7 +332,7 @@ function PrimeiraVisita() {
         style={guiada && medidas.palco ? { height: medidas.palco + curso } : undefined}>
         <motion.div ref={palco} className="ini-visita__palco" style={{ scale: guiada ? escalaPalco : 1 }}>
           <div className="ini-visita__intro">
-            <h2 id="ini-visita-t" className="ini-titulo">Sua primeira visita</h2>
+            <motion.h2 id="ini-visita-t" className="ini-titulo" {...revelarTitulo}><Linhas texto="Sua primeira visita" /></motion.h2>
             <div>
               <p className="ini-corpo">
                 Todos os atendimentos são gratuitos e abertos a qualquer pessoa, sem distinção de religião, raça ou condição
@@ -392,14 +451,14 @@ const primeiraMaiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 function ProximoEncontro({ palestras }: { palestras: Palestra[] }) {
   const situacao = useSituacaoDaCasa(palestras);
-  const surgir = useSurgir();
+  const { revelarTitulo, abrirFoto, chegarCard, aparecer } = useEntradas();
   const agora = situacao.tipo === "aberta" || situacao.tipo === "online";
   const t = situacao.trabalho ?? proximoPelaSemana(diaDeHojeNoLar());
   if (!t) return null;
   const quando = agora ? "hoje" : situacao.tipo === "fechada" ? situacao.quando : "";
   const dia = quando === "hoje" || quando === "amanhã" ? primeiraMaiuscula(quando) : t.rotuloDia.split(",")[0];
   return (
-    <motion.div className={`ini-destaque${agora ? " ini-destaque--agora" : ""}`} {...surgir()}>
+    <motion.div className={`ini-destaque${agora ? " ini-destaque--agora" : ""}`} {...chegarCard}>
       <span className="ini-destaque__selo">{agora ? "Acontecendo agora" : "Próximo encontro"}</span>
       <div className="ini-destaque__quando">
         <span className="ini-destaque__dia">{dia}</span>
@@ -412,12 +471,12 @@ function ProximoEncontro({ palestras }: { palestras: Palestra[] }) {
 
 function Semana({ palestras }: { palestras: Palestra[] }) {
   const hoje = diaDeHojeNoLar();
-  const surgir = useSurgir();
+  const { revelarTitulo, abrirFoto, chegarCard, aparecer } = useEntradas();
   const { lista, item } = useCascata();
   return (
     <section className="ini-semana" id="semana" aria-labelledby="ini-semana-t">
       <div className="ini-semana__cabeca">
-        <motion.h2 id="ini-semana-t" className="ini-titulo" {...surgir()}>A semana da casa</motion.h2>
+        <motion.h2 id="ini-semana-t" className="ini-titulo" {...revelarTitulo}><Linhas texto="A semana da casa" /></motion.h2>
         <span className="ini-semana__conta">{SEMANA.length} encontros, todos gratuitos</span>
       </div>
       <ProximoEncontro palestras={palestras} />
@@ -439,7 +498,7 @@ function Semana({ palestras }: { palestras: Palestra[] }) {
       </motion.ul>
 
       <div className="ini-semana__cabeca ini-semana__cabeca--segunda">
-        <h3 className="ini-titulo">Próximas palestras</h3>
+        <motion.h3 className="ini-titulo" {...revelarTitulo}><Linhas texto="Próximas palestras" /></motion.h3>
         <Link to="/agenda" className="ini-link">Ver a agenda completa <ArrowRight size={18} /></Link>
       </div>
       {palestras.length === 0 ? (
@@ -483,7 +542,7 @@ function Acoes() {
   const reduzir = useReducedMotion();
   const [viewport, api] = useEmblaCarousel({ align: "start", containScroll: "trimSnaps", duration: reduzir ? 1 : 25 });
   const [atual, setAtual] = useState(0);
-  const surgir = useSurgir();
+  const { revelarTitulo, abrirFoto, chegarCard, aparecer } = useEntradas();
 
   useEffect(() => {
     if (!api) return;
@@ -524,8 +583,8 @@ function Acoes() {
     <section className="ini-acoes" id="acoes" aria-labelledby="ini-acoes-t">
       <div className="ini-acoes__cabeca">
         <div>
-          <motion.h2 id="ini-acoes-t" className="ini-titulo" {...surgir()}>Ações sociais</motion.h2>
-          <motion.p className="ini-corpo" {...surgir(0.1)}>
+          <motion.h2 id="ini-acoes-t" className="ini-titulo" {...revelarTitulo}><Linhas texto="Ações sociais" /></motion.h2>
+          <motion.p className="ini-corpo" {...aparecer(0.1)}>
             Toda a arrecadação volta para a comunidade. Escolha uma ação, entre no grupo e venha ajudar.
           </motion.p>
         </div>
@@ -539,9 +598,9 @@ function Acoes() {
         <ul className="ini-acoes__faixa" aria-label="Ações sociais do Lar">
           {acoes.map((a, i) => (
             <li key={a.id} className={`ini-acao${i === atual ? " ini-acao--atual" : ""}`}>
-              <div className="ini-acao__sol">
+              <motion.div className="ini-acao__sol" {...abrirFoto}>
                 <img src={a.cover_url ?? jardim} alt={a.name} width={600} height={600} loading="lazy" draggable={false} />
-              </div>
+              </motion.div>
               <div className="ini-acao__texto">
                 <h3 className="ini-lead">{a.name}</h3>
                 <p>{a.summary ?? a.description}</p>
@@ -593,18 +652,18 @@ const ESDE_PONTOS = [
 ];
 
 function Estudos() {
-  const surgir = useSurgir();
+  const { revelarTitulo, abrirFoto, chegarCard, aparecer } = useEntradas();
   const { lista, item } = useCascata();
   return (
     <section className="ini-estudos" id="formacao" aria-labelledby="ini-estudos-t">
       <div className="ini-estudos__lado">
-        <motion.h2 id="ini-estudos-t" className="ini-titulo" {...surgir()}>Estude a Doutrina Espírita com o ESDE</motion.h2>
-        <motion.p className="ini-corpo" {...surgir(0.1)}>
+        <motion.h2 id="ini-estudos-t" className="ini-titulo" {...revelarTitulo}><Linhas texto="Estude a Doutrina Espírita com o ESDE" /></motion.h2>
+        <motion.p className="ini-corpo" {...aparecer(0.1)}>
           O ESDE, Estudo Sistematizado da Doutrina Espírita, é o curso de base da casa. Em turma e com
           acompanhamento, você estuda as obras de Allan Kardec passo a passo: Deus, a vida depois da morte,
           a reencarnação, a mediunidade e o Evangelho no dia a dia.
         </motion.p>
-        <motion.p className="ini-corpo" {...surgir(0.15)}>
+        <motion.p className="ini-corpo" {...aparecer(0.15)}>
           É online e gratuito. Você pode começar agora, de onde estiver.
         </motion.p>
         <a href={INSCRICAO_ESDE} className="ini-botao">Quero me inscrever no ESDE</a>
@@ -642,12 +701,12 @@ const SolComMuda = () => (
 );
 
 function Voluntariar() {
-  const surgir = useSurgir();
+  const { revelarTitulo, abrirFoto, chegarCard, aparecer } = useEntradas();
   return (
     <section className="ini-voluntario" aria-labelledby="ini-vol-t">
       <div className="ini-voluntario__forma"><SolComMuda /></div>
-      <motion.div className="ini-voluntario__texto" {...surgir()}>
-        <h2 id="ini-vol-t" className="ini-titulo">Ajude a manter a luz acesa</h2>
+      <motion.div className="ini-voluntario__texto" {...aparecer()}>
+        <motion.h2 id="ini-vol-t" className="ini-titulo" {...revelarTitulo}><Linhas texto="Ajude a manter a luz acesa" /></motion.h2>
         <p className="ini-corpo">
           Toda a casa funciona com voluntários: na recepção, na cozinha da sopa, no estudo com as crianças e nos
           atendimentos. Há um lugar para o seu jeito de ajudar.
@@ -661,37 +720,37 @@ function Voluntariar() {
 
 /* ───────── 8. A casa ───────── */
 function ACasa() {
-  const surgir = useSurgir();
+  const { revelarTitulo, abrirFoto, chegarCard, aparecer } = useEntradas();
   return (
     <section className="ini-casa" aria-labelledby="ini-casa-t">
-      <div className="ini-casa__painel">
+      <motion.div className="ini-casa__painel" {...chegarCard}>
         <div className="ini-casa__esq">
-          <motion.h2 id="ini-casa-t" className="ini-display ini-display--menor" {...surgir()}>Uma casa sem preço</motion.h2>
-          <div className="ini-casa__foto">
+          <motion.h2 id="ini-casa-t" className="ini-display ini-display--menor" {...revelarTitulo}><Linhas texto="Uma casa sem preço" /></motion.h2>
+          <motion.div className="ini-casa__foto" {...abrirFoto}>
             <img src="/imagens/saude-lar-event.jpg" alt="Voluntárias atendendo moradores na ação Saúde no Lar" width={1024} height={768} loading="lazy" />
-          </div>
+          </motion.div>
         </div>
         <div className="ini-casa__dir">
-          <motion.div {...surgir(0.1)}>
+          <motion.div {...aparecer(0.1)}>
             <h3 className="ini-lead">Quem somos</h3>
             <p className="ini-corpo">
               Fundado em 12 de setembro de 2025, o Lar de Seu Luiz é uma organização religiosa sem fins lucrativos, com
               CNPJ e Estatuto Social aprovado em Assembleia Geral.
             </p>
           </motion.div>
-          <motion.div {...surgir(0.2)}>
+          <motion.div {...aparecer(0.2)}>
             <h3 className="ini-lead">Como cuidamos</h3>
             <p className="ini-corpo">
               Nenhum dirigente recebe salário: todo recurso vai para a casa e para a comunidade. Atendemos a todos, sem
               distinção de raça, cor, credo ou classe, e prestamos contas em assembleias abertas.
             </p>
           </motion.div>
-          <motion.blockquote className="ini-casa__frase" {...surgir(0.3)}>
+          <motion.blockquote className="ini-casa__frase" {...aparecer(0.3)}>
             “Fora da caridade não há salvação.” <cite>Allan Kardec</cite>
           </motion.blockquote>
           <Link to="/a-casa" className="ini-botao ini-botao--ouro">Conhecer a casa</Link>
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 }
@@ -704,15 +763,15 @@ const Linha = ({ href, icone, children, externo }: { href: string; icone: ReactN
 );
 
 function Visite() {
-  const surgir = useSurgir();
+  const { revelarTitulo, abrirFoto, chegarCard, aparecer } = useEntradas();
   return (
     <section className="ini-visite" id="visite" aria-labelledby="ini-visite-t">
-      <motion.div className="ini-cupom" {...surgir()}>
+      <motion.div className="ini-cupom" {...chegarCard}>
         <div className="ini-cupom__esq">
-          <h2 id="ini-visite-t" className="ini-titulo">Venha nos visitar</h2>
-          <div className="ini-cupom__foto">
+          <motion.h2 id="ini-visite-t" className="ini-titulo" {...revelarTitulo}><Linhas texto="Venha nos visitar" /></motion.h2>
+          <motion.div className="ini-cupom__foto" {...abrirFoto}>
             <img src="/imagens/litoral-nisia-floresta.jpg" alt="Coqueiros na beira do mar em Nísia Floresta" width={1400} height={1046} loading="lazy" />
-          </div>
+          </motion.div>
           <p className="ini-corpo">
             Rua da Mata, s/n, Colônia do Pium, Nísia Floresta/RN, CEP 59164-000. Estamos de portas abertas, sem
             julgamentos, sem cobranças, sem requisitos. A casa é sua.

@@ -39,6 +39,10 @@
 .ini-corpo { font-size: var(--ini-body); line-height: 1.65; max-width: 58ch; }
 .ini-pequeno { font-size: var(--ini-small); color: var(--ini-suave); }
 
+/* Máscara das linhas dos títulos (revelarTitulo). */
+.ini-linha { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.ini-linha > span { display: inline-block; }
+
 /* O sol do logo: a única forma da página. */
 .ini-sol { display: block; border-radius: 50%; background: var(--ini-ouro); }
 
