@@ -16,12 +16,12 @@ export function AvisoRequisitos({ requisitos, pendentes, escuro }: { requisitos:
         <p className={`font-extrabold uppercase tracking-wide text-[15px] ${escuro ? 'text-[#ffc116]' : 'text-amber-800'}`}>Requisito para inscrição</p>
         <p className="text-[15px] leading-relaxed">
           Para se inscrever, é preciso estar <strong>APROVADO</strong> no {juntarTitulos(requisitos)}.
-          Aprovado significa ter pelo menos 70% de presença e 70% em cada avaliação de cada curso.
+          Aprovado significa ter tirado pelo menos 70% em cada avaliação de cada curso.
         </p>
         {bloqueado && (
           <p className="text-[15px] font-semibold">
             Você ainda não foi aprovado no {juntarTitulos(pendentes!)}, por isso a inscrição não está liberada.
-            Confira sua situação em Minha frequência.
+            Confira suas avaliações em Minha frequência.
           </p>
         )}
       </div>
