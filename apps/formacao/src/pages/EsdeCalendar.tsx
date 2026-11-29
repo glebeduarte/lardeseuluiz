@@ -28,6 +28,12 @@ const moduloColors: Record<string, string> = {
   'Módulo VI': 'bg-primary/10 text-primary border-primary/30',
   'Módulo VII': 'bg-accent/20 text-accent-foreground border-accent/40',
   'Módulo VIII': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  'Módulo IX': 'bg-primary/10 text-primary border-primary/30',
+  'Módulo X': 'bg-accent/20 text-accent-foreground border-accent/40',
+  'Módulo XI': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  'Módulo XII': 'bg-amber-100 text-amber-800 border-amber-300',
+  'Módulo XIII': 'bg-sky-100 text-sky-800 border-sky-300',
+  'Módulo XIV': 'bg-primary/10 text-primary border-primary/30',
 };
 
 const moduloBorderLeft: Record<string, string> = {
@@ -39,6 +45,12 @@ const moduloBorderLeft: Record<string, string> = {
   'Módulo VI': 'border-l-4 border-l-primary',
   'Módulo VII': 'border-l-4 border-l-accent',
   'Módulo VIII': 'border-l-4 border-l-emerald-500',
+  'Módulo IX': 'border-l-4 border-l-primary',
+  'Módulo X': 'border-l-4 border-l-accent',
+  'Módulo XI': 'border-l-4 border-l-emerald-500',
+  'Módulo XII': 'border-l-4 border-l-amber-500',
+  'Módulo XIII': 'border-l-4 border-l-sky-500',
+  'Módulo XIV': 'border-l-4 border-l-primary',
 };
 
 type CourseMeta = {
@@ -66,6 +78,14 @@ const COURSES: Record<string, CourseMeta> = {
     pdfTitle: 'Calendario ESDE II - 2026',
     pdfFile: 'Calendario-ESDE-II-2026.pdf',
     heading: 'ESDE II — Roteiro de Aulas',
+  },
+  ESDE_III: {
+    code: 'ESDE_III',
+    title: 'Calendário ESDE III — 2027',
+    subtitle: 'Estudo Sistematizado da Doutrina Espírita',
+    pdfTitle: 'Calendario ESDE III - 2027',
+    pdfFile: 'Calendario-ESDE-III-2027.pdf',
+    heading: 'ESDE III — Roteiro de Aulas',
   },
 };
 
