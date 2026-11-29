@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { ArrowLeft, ArrowRight, MapPin, MessageCircle, Mail, Instagram, Youtube } from "lucide-react";
 import { hojeISO, MESES, usePalestras, useProjetos, type Palestra } from "@/lib/site-dados";
 import { SEMANA, diaDeHojeNoLar, useSituacaoDaCasa } from "./agenda-casa";
@@ -13,12 +13,42 @@ import jardim from "@/assets/hero-bg.jpg";
 const WHATS = "https://wa.me/5584991432639";
 const MAPA = "https://www.google.com/maps/search/?api=1&query=Lar+de+Seu+Luiz+Rua+da+Mata+N%C3%ADsia+Floresta+RN";
 
-const surgir = (atraso = 0) => ({
-  initial: { opacity: 0, y: 28 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: "-60px" as const },
-  transition: { duration: 0.7, delay: atraso, ease: [0.22, 1, 0.36, 1] as const },
-});
+const EASE = [0.22, 1, 0.36, 1] as const;
+const VIEWPORT = { once: true, amount: 0.2 } as const;
+
+// Entrada de um bloco ao aparecer na tela. Com "reduzir movimento" ligado, aparece sem deslocamento.
+function useSurgir() {
+  const reduzir = useReducedMotion();
+  return (atraso = 0) => ({
+    initial: { opacity: 0, y: reduzir ? 0 : 16 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: VIEWPORT,
+    transition: { duration: reduzir ? 0 : 0.6, delay: reduzir ? 0 : atraso, ease: EASE },
+  });
+}
+
+// Listas: o container dispara a entrada e os itens entram em cascata de 0.04s.
+// A cascata vale só para os 6 primeiros; do 7º em diante o item entra sem atraso.
+const CASCATA_PASSO = 0.04;
+const CASCATA_LIMITE = 6;
+function useCascata() {
+  const reduzir = useReducedMotion();
+  const lista = {
+    initial: "oculto",
+    whileInView: "visivel",
+    viewport: VIEWPORT,
+    variants: { oculto: {}, visivel: { transition: { staggerChildren: reduzir ? 0 : CASCATA_PASSO } } } satisfies Variants,
+  };
+  const variantesItem: Variants = {
+    oculto: { opacity: 0, y: reduzir ? 0 : 16 },
+    visivel: (i: number) => ({
+      opacity: 1, y: 0,
+      transition: { duration: reduzir ? 0 : 0.6, ease: EASE, delay: reduzir || i >= CASCATA_LIMITE ? 0 : i * CASCATA_PASSO },
+    }),
+  };
+  const item = (i: number) => ({ custom: i, variants: variantesItem });
+  return { lista, item };
+}
 
 const irPara = (id: string) => (e: React.MouseEvent) => {
   e.preventDefault();
@@ -29,12 +59,13 @@ const irPara = (id: string) => (e: React.MouseEvent) => {
 function Abertura({ palestras }: { palestras: Palestra[] }) {
   const situacao = useSituacaoDaCasa(palestras);
   const aberta = situacao.tipo === "aberta";
+  const reduzir = useReducedMotion();
   return (
     <section className="ini-abertura" aria-labelledby="ini-titulo">
       <div className="ini-abertura__foto">
         <img src={jardim} alt="O jardim do Lar de Seu Luiz, com palmeiras e a casa ao fundo, numa tarde de sol" width={1920} height={1080} />
       </div>
-      <motion.div className="ini-abertura__cartao" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
+      <motion.div className="ini-abertura__cartao" initial={{ opacity: 0, y: reduzir ? 0 : 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduzir ? 0 : 0.6, ease: EASE }}>
         <span className="ini-sol ini-abertura__sol" aria-hidden="true" />
         <img src={logoLSL} alt="Lar de Seu Luiz" className="ini-abertura__logo" width={72} height={88} />
         <h1 id="ini-titulo" className="ini-display">Venha como você&nbsp;é.</h1>
@@ -69,6 +100,7 @@ const Miniatura = ({ src, alt }: { src: string; alt: string }) => (
 );
 
 function Convite() {
+  const surgir = useSurgir();
   return (
     <section className="ini-convite" aria-labelledby="ini-convite-t">
       <h2 id="ini-convite-t" className="ini-oculto">O que você encontra aqui</h2>
@@ -193,15 +225,17 @@ const DIA_CURTO: Record<string, string> = { DOM: "Dom", SEG: "Seg", TER: "Ter", 
 
 function Semana({ palestras }: { palestras: Palestra[] }) {
   const hoje = diaDeHojeNoLar();
+  const surgir = useSurgir();
+  const { lista, item } = useCascata();
   return (
     <section className="ini-semana" id="semana" aria-labelledby="ini-semana-t">
       <div className="ini-semana__cabeca">
         <motion.h2 id="ini-semana-t" className="ini-titulo" {...surgir()}>A semana da casa</motion.h2>
         <span className="ini-semana__conta">{SEMANA.length} encontros, todos gratuitos</span>
       </div>
-      <ul className="ini-lista">
+      <motion.ul className="ini-lista" {...lista}>
         {SEMANA.map((t, i) => (
-          <motion.li key={t.id} className="ini-lista__item" {...surgir(0.05 * i)}>
+          <motion.li key={t.id} className="ini-lista__item" {...item(i)}>
             <span className={`ini-lista__sol${t.dia === hoje ? " ini-lista__sol--hoje" : ""}`} aria-hidden="true">
               {t.rotuloDia.slice(0, 3)}
             </span>
@@ -214,7 +248,7 @@ function Semana({ palestras }: { palestras: Palestra[] }) {
             </div>
           </motion.li>
         ))}
-      </ul>
+      </motion.ul>
 
       <div className="ini-semana__cabeca ini-semana__cabeca--segunda">
         <h3 className="ini-titulo">Próximas palestras</h3>
@@ -223,12 +257,12 @@ function Semana({ palestras }: { palestras: Palestra[] }) {
       {palestras.length === 0 ? (
         <p className="ini-corpo">As próximas palestras serão publicadas em breve.</p>
       ) : (
-        <ul className="ini-lista">
+        <motion.ul className="ini-lista" {...lista}>
           {palestras.slice(0, 6).map((p, i) => {
             const [, mes, dia] = p.data.split("-");
             const meta = [DIA_CURTO[p.dia_semana.toUpperCase()] ?? p.dia_semana, p.palestrante !== "-" ? p.palestrante : null].filter(Boolean).join(", com ");
             return (
-              <motion.li key={p.id} className="ini-lista__item" {...surgir(0.05 * i)}>
+              <motion.li key={p.id} className="ini-lista__item" {...item(i)}>
                 <span className="ini-lista__sol ini-lista__sol--data" aria-hidden="true">
                   <b>{dia}</b>{MESES[Number(mes) - 1]}
                 </span>
@@ -242,7 +276,7 @@ function Semana({ palestras }: { palestras: Palestra[] }) {
               </motion.li>
             );
           })}
-        </ul>
+        </motion.ul>
       )}
     </section>
   );
@@ -260,6 +294,7 @@ function Acoes() {
   }, [lista]);
   const faixa = useRef<HTMLUListElement>(null);
   const [atual, setAtual] = useState(0);
+  const surgir = useSurgir();
 
   useEffect(() => {
     const el = faixa.current;
@@ -358,6 +393,8 @@ const ESDE_PONTOS = [
 ];
 
 function Estudos() {
+  const surgir = useSurgir();
+  const { lista, item } = useCascata();
   return (
     <section className="ini-estudos" id="formacao" aria-labelledby="ini-estudos-t">
       <div className="ini-estudos__lado">
@@ -372,9 +409,9 @@ function Estudos() {
         </motion.p>
         <a href={INSCRICAO_ESDE} className="ini-botao">Quero me inscrever no ESDE</a>
       </div>
-      <ul className="ini-estudos__lista">
+      <motion.ul className="ini-estudos__lista" {...lista}>
         {ESDE_PONTOS.map((c, i) => (
-          <motion.li key={c.id} {...surgir(0.05 * i)}>
+          <motion.li key={c.id} {...item(i)}>
             <a href={INSCRICAO_ESDE}>
               <span className="ini-estudos__ponto" aria-hidden="true" />
               <span>
@@ -385,7 +422,7 @@ function Estudos() {
             </a>
           </motion.li>
         ))}
-      </ul>
+      </motion.ul>
     </section>
   );
 }
@@ -405,6 +442,7 @@ const SolComMuda = () => (
 );
 
 function Voluntariar() {
+  const surgir = useSurgir();
   return (
     <section className="ini-voluntario" aria-labelledby="ini-vol-t">
       <div className="ini-voluntario__forma"><SolComMuda /></div>
@@ -423,6 +461,7 @@ function Voluntariar() {
 
 /* ───────── 8. A casa ───────── */
 function ACasa() {
+  const surgir = useSurgir();
   return (
     <section className="ini-casa" aria-labelledby="ini-casa-t">
       <div className="ini-casa__painel">
@@ -465,6 +504,7 @@ const Linha = ({ href, icone, children, externo }: { href: string; icone: ReactN
 );
 
 function Visite() {
+  const surgir = useSurgir();
   return (
     <section className="ini-visite" id="visite" aria-labelledby="ini-visite-t">
       <motion.div className="ini-cupom" {...surgir()}>
@@ -515,7 +555,7 @@ export default function Inicio() {
     return () => window.clearTimeout(t);
   }, []);
   return (
-    <main className="ini">
+    <main className="ini ini--home">
       <Abertura palestras={lista} />
       <Convite />
       <PrimeiraVisita />
