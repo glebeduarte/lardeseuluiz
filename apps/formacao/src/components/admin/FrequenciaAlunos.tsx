@@ -8,11 +8,11 @@ import { Switch } from '@/components/ui/switch';
 import { CheckCircle, Download, Loader2, Search } from 'lucide-react';
 
 // Frequência por aluno de um curso: presenças (link da aula ou aula marcada como concluída) sobre o total de aulas do curso.
-// Aprovado com 75% de presença. Quem usa o painel pode ligar um segundo critério: aprovação em todas as
+// Aprovado com 70% de presença. Quem usa o painel pode ligar um segundo critério: aprovação em todas as
 // avaliações publicadas do curso. A escolha fica guardada neste aparelho, por curso.
 // Os números vêm de formacao.painel_presenca (administrador ou facilitador do curso).
 
-const MINIMO_APROVACAO = 75;
+const MINIMO_APROVACAO = 70;
 
 interface LinhaAluno {
   user_id: string;

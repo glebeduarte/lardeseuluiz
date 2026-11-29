@@ -270,7 +270,7 @@ export default function AttendanceAdminPage() {
   const getFrequencyColor = (count: number, total: number) => {
     if (total === 0) return 'text-muted-foreground';
     const pct = (count / total) * 100;
-    if (pct >= 75) return 'text-emerald-700';
+    if (pct >= 70) return 'text-emerald-700';
     if (pct >= 50) return 'text-accent';
     return 'text-destructive';
   };
