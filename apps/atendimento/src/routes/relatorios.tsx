@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, type ReactNode } from "react";
-import { AlertTriangle, Users, Layers, HeartHandshake, Wifi, ShieldAlert, FileWarning, CalendarCheck, CalendarX } from "lucide-react";
+import { AlertTriangle, BarChart3, Users, Layers, HeartHandshake, Wifi, ShieldAlert, FileWarning, CalendarCheck } from "lucide-react";
 import { CabecalhoPagina } from "@/compartilhado";
 import { RequireAuth } from "@/components/RequireAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,6 +21,31 @@ function fmtDia(iso: string) {
 
 
 
+
+const GRUPOS: { titulo: string; itens: { aba: string; label: string; icon: typeof Users; alerta?: boolean }[] }[] = [
+  {
+    titulo: "Atendimentos",
+    itens: [
+      { aba: "totais", label: "Totais de atendimento", icon: BarChart3 },
+      { aba: "registros", label: "Registros por maca", icon: CalendarCheck, alerta: true },
+      { aba: "lotacao", label: "Ocupação das macas", icon: Layers, alerta: true },
+    ],
+  },
+  {
+    titulo: "Consulentes",
+    itens: [
+      { aba: "ativos", label: "Ativos por maca", icon: Users },
+      { aba: "incompletos", label: "Cadastros incompletos", icon: FileWarning, alerta: true },
+      { aba: "mais-de-uma", label: "Em mais de uma maca", icon: Layers },
+      { aba: "trabalhadores", label: "Trabalhadores", icon: HeartHandshake },
+      { aba: "distancia", label: "À distância", icon: Wifi },
+    ],
+  },
+  {
+    titulo: "Atenção",
+    itens: [{ aba: "alertas", label: "Alertas sensíveis", icon: ShieldAlert, alerta: true }],
+  },
+];
 
 const ABAS = [
   "totais",
@@ -444,40 +469,57 @@ function RelatoriosPage() {
     { key: "pct", label: "Ocupação (%)", getValue: (r) => r.pct },
   ];
 
+  const contagens: Partial<Record<Aba, number>> = {
+    totais: totais?.geral.atendimentos,
+    registros: registros?.pendentes.length,
+    lotacao: linhasLotacao.filter((l) => l.pct >= 90).length,
+    ativos: rowsAtivos.length,
+    incompletos: rel.totalIncompletos,
+    "mais-de-uma": rel.emMaisDeUma.length,
+    trabalhadores: rel.trabalhadores.length,
+    distancia: rel.distancia.length,
+    alertas: rel.alertas.length,
+  };
+
   return (
     <>
       <CabecalhoPagina
         titulo="Relatórios de consulentes"
-        descricao="Consulentes considerados são os que possuem designação ativa em uma maca."
+        descricao="Escolha um relatório ao lado. Os números ao lado de cada item mostram a quantidade atual."
       />
-      <div className="space-y-6">
-      <p className="text-xs text-muted-foreground">Clique em um indicador para abrir o relatório correspondente.</p>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
-        <KpiCard icon={FileWarning} onClick={() => irParaAba("incompletos")} label="Cadastros incompletos" value={rel.totalIncompletos} tone="amber" />
-        <KpiCard icon={Layers} onClick={() => irParaAba("mais-de-uma")} label="Em +1 maca" value={rel.emMaisDeUma.length} tone="teal" />
-        <KpiCard icon={HeartHandshake} onClick={() => irParaAba("trabalhadores")} label="Trabalhadores" value={rel.trabalhadores.length} tone="blue" />
-        <KpiCard icon={Wifi} onClick={() => irParaAba("distancia")} label="À distância" value={rel.distancia.length} tone="teal" />
-        <KpiCard icon={ShieldAlert} onClick={() => irParaAba("alertas")} label="Alertas sensíveis" value={rel.alertas.length} tone="red" />
-        <KpiCard icon={CalendarX} onClick={() => irParaAba("registros")} label="Macas sem registro" value={registros?.semRegistro.length ?? 0} tone="red" />
-        <KpiCard icon={Layers} onClick={() => irParaAba("lotacao")} label="Macas próximas do limite" value={linhasLotacao.filter((l) => l.pct >= 90).length} tone="amber" />
-        <KpiCard icon={CalendarCheck} onClick={() => irParaAba("registros")} label="Macas com pendências" value={registros?.pendentes.length ?? 0} tone="amber" />
-      </div>
-
-      <Tabs value={aba} onValueChange={(v) => navigate({ search: { aba: v as Aba }, replace: true })} className="w-full">
-        <TabsList className="w-full flex flex-wrap h-auto justify-start gap-1 p-1">
-          <TabsTrigger value="totais">Totais de atendimento</TabsTrigger>
-          <TabsTrigger value="incompletos">Incompletos por maca</TabsTrigger>
-          <TabsTrigger value="ativos">Ativos por maca</TabsTrigger>
-          <TabsTrigger value="registros">Registros por maca</TabsTrigger>
-          <TabsTrigger value="mais-de-uma">Em mais de uma maca</TabsTrigger>
-          <TabsTrigger value="trabalhadores">Trabalhadores</TabsTrigger>
-          <TabsTrigger value="distancia">À distância</TabsTrigger>
-          <TabsTrigger value="lotacao">Macas próximas do limite</TabsTrigger>
-          <TabsTrigger value="alertas">Alertas sensíveis</TabsTrigger>
+      <Tabs
+        value={aba}
+        onValueChange={(v) => navigate({ search: { aba: v as Aba }, replace: true })}
+        orientation="vertical"
+        className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8 items-start"
+      >
+        <TabsList className="h-auto w-full flex-col items-stretch justify-start gap-5 rounded-2xl border bg-card p-4 shadow-sm lg:sticky lg:top-4">
+          {GRUPOS.map((g) => (
+            <div key={g.titulo} className="space-y-1">
+              <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{g.titulo}</div>
+              {g.itens.map((it) => {
+                const n = contagens[it.aba as Aba];
+                return (
+                  <TabsTrigger
+                    key={it.aba}
+                    value={it.aba}
+                    className="w-full justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-normal text-foreground/80 hover:bg-muted data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:font-semibold data-[state=active]:shadow-none"
+                  >
+                    <it.icon className="h-4 w-4 shrink-0" aria-hidden />
+                    <span className="flex-1 text-left">{it.label}</span>
+                    {n !== undefined && (
+                      <span className={`min-w-7 rounded-full px-2 py-0.5 text-center text-xs tabular-nums ${n > 0 && it.alerta ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}>{n}</span>
+                    )}
+                  </TabsTrigger>
+                );
+              })}
+            </div>
+          ))}
         </TabsList>
 
-        <TabsContent value="totais" className="mt-4 space-y-4">
+        <div className="min-w-0 rounded-2xl border bg-card/60 p-5 shadow-sm sm:p-7 [&>[role=tabpanel]]:mt-0 [&>[role=tabpanel]]:space-y-6">
+
+        <TabsContent value="totais" className="space-y-6">
           {seletorPeriodo}
           <SectionHeader
             title="Totais de atendimento"
@@ -496,7 +538,7 @@ function RelatoriosPage() {
               </div>
 
               {totais.porTipo.length > 0 && (
-                <div className="rounded-lg border bg-card overflow-x-auto">
+                <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
                   <div className="px-4 py-2 border-b bg-muted text-sm font-semibold text-foreground">Por dia de atendimento</div>
                   <Table>
                     <TableHeader>
@@ -526,7 +568,7 @@ function RelatoriosPage() {
               {totais.linhas.length === 0 ? (
                 <EmptyMsg text="Nenhum registro de presença no período." />
               ) : (
-                <div className="rounded-lg border bg-card overflow-x-auto">
+                <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
                   <div className="px-4 py-2 border-b bg-muted text-sm font-semibold text-foreground">Por sessão ({totais.linhas.length})</div>
                   <Table>
                     <TableHeader>
@@ -572,7 +614,7 @@ function RelatoriosPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="registros" className="mt-4 space-y-4">
+        <TabsContent value="registros" className="space-y-6">
           {seletorPeriodo}
           <SectionHeader
             title="Registros de atendimento por maca"
@@ -591,7 +633,7 @@ function RelatoriosPage() {
             <EmptyMsg text="Carregando registros..." />
           ) : (
             <>
-              <div className="rounded-lg border bg-card overflow-x-auto">
+              <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
                 <div className="px-4 py-2 border-b bg-destructive/10 text-sm font-semibold text-destructive">
                   Macas sem nenhum registro até hoje ({registros.semRegistro.length})
                 </div>
@@ -619,7 +661,7 @@ function RelatoriosPage() {
                 )}
               </div>
 
-              <div className="rounded-lg border bg-card overflow-x-auto">
+              <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
                 <div className="px-4 py-2 border-b bg-muted text-sm font-semibold text-foreground">
                   Macas com registros ({registros.comRegistro.length})
                 </div>
@@ -673,7 +715,7 @@ function RelatoriosPage() {
         </TabsContent>
 
 
-        <TabsContent value="incompletos" className="mt-4 space-y-4">
+        <TabsContent value="incompletos" className="space-y-6">
           <SectionHeader
             title="Cadastros incompletos por maca"
             desc="Consulentes ativos com dados essenciais faltando. Complete a ficha para melhorar a comunicação e o acompanhamento."
@@ -686,7 +728,7 @@ function RelatoriosPage() {
             macasComIncompletos.map((m) => {
               const items = rel.incompletosPorMaca.get(m.id) ?? [];
               return (
-                <div key={m.id} className="rounded-lg border bg-card overflow-x-auto">
+                <div key={m.id} className="rounded-xl border bg-card overflow-x-auto shadow-sm">
                   <MacaHeader maca={m} count={items.length} />
                   <Table>
                     <TableHeader>
@@ -722,13 +764,13 @@ function RelatoriosPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="ativos" className="mt-4 space-y-4">
+        <TabsContent value="ativos" className="space-y-6">
           <SectionHeader title="Consulentes ativos por maca" desc="Snapshot atual da distribuição em macas." action={<ExportRelatorioButton filename="ativos-por-maca" columns={colsAtivos} rows={rowsAtivos} />} />
           {rel.macas.map((m) => {
             const items = rel.ativosPorMaca.get(m.id) ?? [];
             if (items.length === 0) return null;
             return (
-              <div key={m.id} className="rounded-lg border bg-card overflow-x-auto">
+              <div key={m.id} className="rounded-xl border bg-card overflow-x-auto shadow-sm">
                 <MacaHeader maca={m} count={items.length} />
                 <ul className="divide-y">
                   {items.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((c) => (
@@ -747,7 +789,7 @@ function RelatoriosPage() {
           })}
         </TabsContent>
 
-        <TabsContent value="mais-de-uma" className="mt-4 space-y-3">
+        <TabsContent value="mais-de-uma" className="space-y-6">
           <SectionHeader title="Consulentes em mais de uma maca" desc="Participação em macas de dias diferentes." action={<ExportRelatorioButton filename="em-mais-de-uma-maca" columns={colsComMacas} rows={rel.emMaisDeUma} />} />
           {rel.emMaisDeUma.length === 0 ? (
             <EmptyMsg text="Nenhum consulente ativo em mais de uma maca." />
@@ -756,7 +798,7 @@ function RelatoriosPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="trabalhadores" className="mt-4 space-y-3">
+        <TabsContent value="trabalhadores" className="space-y-6">
           <SectionHeader title="Trabalhadores em tratamento" desc="Consulentes marcados como trabalhadores da casa." action={<ExportRelatorioButton filename="trabalhadores" columns={colsComMacas} rows={rel.trabalhadores} />} />
           {rel.trabalhadores.length === 0 ? (
             <EmptyMsg text="Nenhum trabalhador em tratamento no momento." />
@@ -765,7 +807,7 @@ function RelatoriosPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="distancia" className="mt-4 space-y-3">
+        <TabsContent value="distancia" className="space-y-6">
           <SectionHeader title="Tratamento à distância" desc="Consulentes ativos com atendimento à distância." action={<ExportRelatorioButton filename="tratamento-distancia" columns={colsComMacas} rows={rel.distancia} />} />
           {rel.distancia.length === 0 ? (
             <EmptyMsg text="Ninguém em tratamento à distância." />
@@ -774,13 +816,13 @@ function RelatoriosPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="lotacao" className="mt-4 space-y-4">
+        <TabsContent value="lotacao" className="space-y-6">
           <SectionHeader
             title="Macas próximas do limite"
             desc="Ocupação atual de cada maca (designações ativas) frente à lotação máxima. Amarelo a partir de 90% e vermelho quando lotada."
             action={<ExportRelatorioButton filename="ocupacao-macas" columns={colsLotacao} rows={linhasLotacao} />}
           />
-          <div className="rounded-lg border bg-card overflow-x-auto">
+          <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -821,12 +863,12 @@ function RelatoriosPage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="alertas" className="mt-4 space-y-3">
+        <TabsContent value="alertas" className="space-y-6">
           <SectionHeader title="Alertas sensíveis" desc="Ideias suicidas, ideação criminosa, uso de drogas ou álcool. Acesso restrito." action={<ExportRelatorioButton filename="alertas-sensiveis" columns={colsAlertas} rows={rel.alertas} sensivel auditLabel="Alertas sensíveis de consulentes" />} />
           {rel.alertas.length === 0 ? (
             <EmptyMsg text="Nenhum alerta registrado entre os consulentes ativos." />
           ) : (
-            <div className="rounded-lg border bg-card overflow-x-auto">
+            <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -859,33 +901,9 @@ function RelatoriosPage() {
             </div>
           )}
         </TabsContent>
+        </div>
       </Tabs>
-      </div>
     </>
-  );
-}
-
-function KpiCard({ icon: Icon, label, value, tone, onClick }: { icon: typeof Users; label: string; value: number; tone: "amber" | "teal" | "blue" | "red"; onClick?: () => void }) {
-  // Cartão de indicador do guia: ícone em quadrado de 44px, número grande e rótulo pequeno
-  const styles: Record<string, string> = {
-    amber: "bg-amber-100 text-amber-800",
-    teal: "bg-primary/10 text-primary",
-    blue: "bg-primary/10 text-primary",
-    red: "bg-destructive/10 text-destructive",
-  };
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={onClick ? `Ver detalhes: ${label}` : label}
-      className={`rounded-xl border bg-card p-4 text-left shadow-sm transition ${onClick ? "cursor-pointer hover:shadow-md hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" : "cursor-default"}`}
-    >
-      <div className={`w-11 h-11 rounded-lg flex items-center justify-center ${styles[tone]}`}>
-        <Icon className="h-5 w-5" />
-      </div>
-      <div className="text-2xl font-bold text-foreground mt-2">{value}</div>
-      <div className="text-xs text-muted-foreground">{label}</div>
-    </button>
   );
 }
 
@@ -909,8 +927,8 @@ function SectionHeader({ title, desc, action }: { title: string; desc: string; a
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex-1">
-        <h2 className="text-lg font-semibold font-['Playfair_Display'] text-foreground">{title}</h2>
-        <p className="text-xs text-muted-foreground">{desc}</p>
+        <h2 className="text-xl font-semibold font-['Playfair_Display'] text-foreground">{title}</h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{desc}</p>
       </div>
       {action}
     </div>
@@ -933,7 +951,7 @@ function MacaHeader({ maca, count }: { maca: Maca; count: number }) {
 
 function SimpleTable({ rows, extraLabel }: { rows: { c: Consulente; extra: string }[]; extraLabel: string }) {
   return (
-    <div className="rounded-lg border bg-card overflow-x-auto">
+    <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
       <Table>
         <TableHeader>
           <TableRow>
