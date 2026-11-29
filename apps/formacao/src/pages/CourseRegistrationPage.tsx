@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar, Clock, BookOpen, Users, Lock, Loader2, User } from 'lucide-react';
-import { enrollUserInCourse, ehEsde } from '@/lib/enrollments';
+import { enrollUserInCourse, ehEsde, requisitosPendentes, tituloDosRequisitos, juntarTitulos } from '@/lib/enrollments';
+import { AvisoRequisitos } from '@/components/AvisoRequisitos';
 import logo from '@/assets/logo-lar-seu-luiz.png';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -121,6 +122,64 @@ function ClosedCard({ courseTitle }: { courseTitle: string }) {
           <a href={`${import.meta.env.BASE_URL}auth`} className="text-primary hover:underline">Faça login aqui</a>
           {' '}para acessar a área do aluno.
         </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Curso com pré-requisito (ex.: ESDE III): só quem já tem conta e foi aprovado nos cursos exigidos se inscreve.
+function InscricaoComRequisito({ course, requisitos }: { course: CourseData; requisitos: string[] }) {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [estado, setEstado] = useState<'carregando' | 'sem-login' | 'pendente' | 'liberado'>('carregando');
+  const [pendentes, setPendentes] = useState<string[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(async ({ data }) => {
+      if (!data.user) return setEstado('sem-login');
+      setUserId(data.user.id);
+      const { data: ja } = await supabase.from('enrollments').select('status').eq('course_id', course.id).eq('user_id', data.user.id).eq('status', 'approved').maybeSingle();
+      if (ja) return navigate(`/course/${course.id}`, { replace: true });
+      const pend = await requisitosPendentes(course.id);
+      setPendentes(pend.map((p) => p.title));
+      setEstado(pend.length ? 'pendente' : 'liberado');
+    });
+  }, [course.id, navigate]);
+
+  const confirmar = async () => {
+    if (!userId) return;
+    setEnviando(true);
+    const { error } = await enrollUserInCourse(userId, course.id);
+    setEnviando(false);
+    if (error) return toast({ title: 'Não foi possível fazer a inscrição', description: 'Confira se você foi aprovado nos cursos exigidos ou fale com a Secretaria de Formação.', variant: 'destructive' });
+    navigate(ehEsde(course.title) ? `/inscricao/confirmada/${course.id}` : `/course/${course.id}`);
+  };
+
+  return (
+    <Card className="rounded-2xl border bg-card shadow-sm">
+      <CardHeader className="space-y-1">
+        <CardTitle className="font-['Playfair_Display'] text-2xl">Inscrição</CardTitle>
+        <CardDescription>Inscrição exclusiva para quem concluiu e foi aprovado no {juntarTitulos(requisitos)}.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <AvisoRequisitos requisitos={requisitos} pendentes={estado === 'pendente' ? pendentes : undefined} />
+        {estado === 'carregando' && <div className="flex justify-center py-2"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>}
+        {estado === 'sem-login' && (
+          <>
+            <p className="text-sm text-muted-foreground">Entre com a mesma conta que você usou no {juntarTitulos(requisitos)}. Depois, abra o {course.title} em Cursos e clique em Inscrever-se.</p>
+            <Button asChild className="w-full"><a href={`${import.meta.env.BASE_URL}course/${course.id}`}>Entrar para me inscrever</a></Button>
+          </>
+        )}
+        {estado === 'pendente' && (
+          <Button asChild variant="outline" className="w-full"><a href={`${import.meta.env.BASE_URL}minha-frequencia`}>Ver minha situação</a></Button>
+        )}
+        {estado === 'liberado' && (
+          <Button className="w-full" onClick={confirmar} disabled={enviando}>
+            {enviando ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Inscrevendo...</> : 'Confirmar minha inscrição'}
+          </Button>
+        )}
       </CardContent>
     </Card>
   );
@@ -254,6 +313,11 @@ export default function CourseRegistrationPage() {
   const navigate = useNavigate();
   const [course, setCourse] = useState<CourseData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [requisitos, setRequisitos] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (id) tituloDosRequisitos(id).then(setRequisitos);
+  }, [id]);
 
   useEffect(() => {
     if (!id) { navigate('/'); return; }
@@ -307,7 +371,7 @@ export default function CourseRegistrationPage() {
 
         <div className="grid md:grid-cols-2 gap-8">
           <CourseInfo course={course} />
-          {course.enrollment_open ? <RegistrationForm course={course} /> : <ClosedCard courseTitle={course.title} />}
+          {!course.enrollment_open ? <ClosedCard courseTitle={course.title} /> : requisitos.length ? <InscricaoComRequisito course={course} requisitos={requisitos} /> : <RegistrationForm course={course} />}
         </div>
 
         <div className="text-left mt-12 text-xs text-muted-foreground">
