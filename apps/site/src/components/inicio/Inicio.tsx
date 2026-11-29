@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
 import { ArrowLeft, ArrowRight, MapPin, MessageCircle, Mail, Instagram, Youtube } from "lucide-react";
 import { hojeISO, MESES, usePalestras, useProjetos, type Palestra } from "@/lib/site-dados";
-import { SEMANA, diaDeHojeNoLar, useSituacaoDaCasa } from "./agenda-casa";
-import logoLSL from "@/assets/logo-lsl.png";
+import { SEMANA, diaDeHojeNoLar, useSituacaoDaCasa, type Trabalho } from "./agenda-casa";
 import jardim from "@/assets/hero-bg.jpg";
 
 // Página inicial do site. A forma que conduz tudo é o sol dourado do logo do Lar:
@@ -13,12 +12,42 @@ import jardim from "@/assets/hero-bg.jpg";
 const WHATS = "https://wa.me/5584991432639";
 const MAPA = "https://www.google.com/maps/search/?api=1&query=Lar+de+Seu+Luiz+Rua+da+Mata+N%C3%ADsia+Floresta+RN";
 
-const surgir = (atraso = 0) => ({
-  initial: { opacity: 0, y: 28 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: "-60px" as const },
-  transition: { duration: 0.7, delay: atraso, ease: [0.22, 1, 0.36, 1] as const },
-});
+const EASE = [0.22, 1, 0.36, 1] as const;
+const VIEWPORT = { once: true, amount: 0.2 } as const;
+
+// Entrada de um bloco ao aparecer na tela. Com "reduzir movimento" ligado, aparece sem deslocamento.
+function useSurgir() {
+  const reduzir = useReducedMotion();
+  return (atraso = 0) => ({
+    initial: { opacity: 0, y: reduzir ? 0 : 16 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: VIEWPORT,
+    transition: { duration: reduzir ? 0 : 0.6, delay: reduzir ? 0 : atraso, ease: EASE },
+  });
+}
+
+// Listas: o container dispara a entrada e os itens entram em cascata de 0.04s.
+// A cascata vale só para os 6 primeiros; do 7º em diante o item entra sem atraso.
+const CASCATA_PASSO = 0.04;
+const CASCATA_LIMITE = 6;
+function useCascata() {
+  const reduzir = useReducedMotion();
+  const lista = {
+    initial: "oculto",
+    whileInView: "visivel",
+    viewport: VIEWPORT,
+    variants: { oculto: {}, visivel: { transition: { staggerChildren: reduzir ? 0 : CASCATA_PASSO } } } satisfies Variants,
+  };
+  const variantesItem: Variants = {
+    oculto: { opacity: 0, y: reduzir ? 0 : 16 },
+    visivel: (i: number) => ({
+      opacity: 1, y: 0,
+      transition: { duration: reduzir ? 0 : 0.6, ease: EASE, delay: reduzir || i >= CASCATA_LIMITE ? 0 : i * CASCATA_PASSO },
+    }),
+  };
+  const item = (i: number) => ({ custom: i, variants: variantesItem });
+  return { lista, item };
+}
 
 const irPara = (id: string) => (e: React.MouseEvent) => {
   e.preventDefault();
@@ -29,15 +58,21 @@ const irPara = (id: string) => (e: React.MouseEvent) => {
 function Abertura({ palestras }: { palestras: Palestra[] }) {
   const situacao = useSituacaoDaCasa(palestras);
   const aberta = situacao.tipo === "aberta";
+  const reduzir = useReducedMotion();
+  // Parallax leve na foto: ela desce até 8% enquanto a abertura sai da tela.
+  const secao = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: secao, offset: ["start start", "end start"] });
+  const yFoto = useTransform(scrollYProgress, [0, 1], ["0%", "8%"]);
   return (
-    <section className="ini-abertura" aria-labelledby="ini-titulo">
+    <section ref={secao} className="ini-abertura" aria-labelledby="ini-titulo">
       <div className="ini-abertura__foto">
-        <img src={jardim} alt="O jardim do Lar de Seu Luiz, com palmeiras e a casa ao fundo, numa tarde de sol" width={1920} height={1080} />
+        <motion.img style={{ y: reduzir ? 0 : yFoto }} src={jardim} alt="O jardim do Lar de Seu Luiz, com palmeiras e a casa ao fundo, numa tarde de sol" width={1920} height={1080} />
       </div>
-      <motion.div className="ini-abertura__cartao" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
-        <span className="ini-sol ini-abertura__sol" aria-hidden="true" />
-        <img src={logoLSL} alt="Lar de Seu Luiz" className="ini-abertura__logo" width={72} height={88} />
-        <h1 id="ini-titulo" className="ini-display">Venha como você&nbsp;é.</h1>
+      <motion.div className="ini-abertura__cartao" initial={{ opacity: 0, y: reduzir ? 0 : 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduzir ? 0 : 0.6, ease: EASE }}>
+        <div className="ini-abertura__titulo">
+          <span className="ini-abertura__brilho" aria-hidden="true" />
+          <h1 id="ini-titulo" className="ini-display">Venha como você&nbsp;é.</h1>
+        </div>
         <p className="ini-abertura__frase">
           O Lar de Seu Luiz é uma casa espiritualista na Colônia do Pium, em Nísia Floresta/RN.
           Acolhimento, passe e estudo para todos, sempre de graça.
@@ -69,6 +104,7 @@ const Miniatura = ({ src, alt }: { src: string; alt: string }) => (
 );
 
 function Convite() {
+  const surgir = useSurgir();
   return (
     <section className="ini-convite" aria-labelledby="ini-convite-t">
       <h2 id="ini-convite-t" className="ini-oculto">O que você encontra aqui</h2>
@@ -105,43 +141,84 @@ function useRolagemGuiada() {
   return ativa;
 }
 
+// Quanto se rola (em fração da altura da janela) para avançar um passo na rolagem guiada.
+const PASSO_ROLAGEM = 0.55;
+// Depois que o 5º passo abre, a seção segura mais esta fração de um passo e então solta a rolagem.
+const FOLGA_FINAL = 0.35;
+const TOPO_PALCO = 84;
+
 function PrimeiraVisita() {
   const [aberto, setAberto] = useState(0);
   const guiada = useRolagemGuiada();
   const trilho = useRef<HTMLDivElement>(null);
   const palco = useRef<HTMLDivElement>(null);
+  // Altura do palco e da janela, medidas. O trilho tem a altura do palco mais o percurso dos passos,
+  // então ele acaba logo depois de o último passo abrir e não sobra área vazia embaixo.
+  const [medidas, setMedidas] = useState({ palco: 0, janela: 0 });
 
   useEffect(() => {
     if (!guiada) return;
+    const p = palco.current;
+    if (!p) return;
+    const atualizar = () => setMedidas({ palco: p.offsetHeight, janela: window.innerHeight });
+    atualizar();
+    const ro = new ResizeObserver(atualizar);
+    ro.observe(p);
+    window.addEventListener("resize", atualizar);
+    return () => { ro.disconnect(); window.removeEventListener("resize", atualizar); };
+  }, [guiada]);
+
+  const passoPx = medidas.janela * PASSO_ROLAGEM;
+  const curso = passoPx * (PASSOS.length - 1 + FOLGA_FINAL);
+
+  useEffect(() => {
+    if (!guiada || passoPx <= 0) return;
     let quadro = 0;
     const medir = () => {
       quadro = 0;
-      const t = trilho.current, p = palco.current;
-      if (!t || !p) return;
-      const curso = t.offsetHeight - p.offsetHeight;
-      if (curso <= 0) return;
-      const andou = Math.min(Math.max(-t.getBoundingClientRect().top + 84, 0), curso - 1);
-      setAberto(Math.floor((andou / curso) * PASSOS.length));
+      const t = trilho.current;
+      if (!t) return;
+      const andou = Math.min(Math.max(-t.getBoundingClientRect().top + TOPO_PALCO, 0), curso);
+      setAberto(Math.min(PASSOS.length - 1, Math.floor(andou / passoPx)));
     };
     const aoRolar = () => { if (!quadro) quadro = requestAnimationFrame(medir); };
     medir();
     window.addEventListener("scroll", aoRolar, { passive: true });
     window.addEventListener("resize", aoRolar);
     return () => { window.removeEventListener("scroll", aoRolar); window.removeEventListener("resize", aoRolar); cancelAnimationFrame(quadro); };
-  }, [guiada]);
+  }, [guiada, passoPx, curso]);
+
+  // Fora da rolagem guiada, a sanfona avança sozinha a cada 5s. Pausa com o mouse em cima,
+  // com o foco dentro dela ou com a aba oculta, e fica desligada com "reduzir movimento".
+  const reduzir = useReducedMotion();
+  const [pausada, setPausada] = useState({ mouse: false, foco: false });
+  const [abaVisivel, setAbaVisivel] = useState(() => typeof document === "undefined" || document.visibilityState === "visible");
+  useEffect(() => {
+    const ver = () => setAbaVisivel(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", ver);
+    return () => document.removeEventListener("visibilitychange", ver);
+  }, []);
+  const automatico = !guiada && !reduzir && !pausada.mouse && !pausada.foco && abaVisivel;
+  useEffect(() => {
+    if (!automatico) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      setAberto((a) => (a + 1) % PASSOS.length);
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [automatico, aberto]);
 
   const escolher = (i: number) => {
-    const t = trilho.current, p = palco.current;
-    if (!guiada || !t || !p) { setAberto(i); return; }
-    const curso = t.offsetHeight - p.offsetHeight;
-    const topo = t.getBoundingClientRect().top + window.scrollY - 84;
-    window.scrollTo({ top: topo + ((i + 0.5) / PASSOS.length) * curso, behavior: "smooth" });
+    const t = trilho.current;
+    if (!guiada || !t || passoPx <= 0) { setAberto(i); return; }
+    const topo = t.getBoundingClientRect().top + window.scrollY - TOPO_PALCO;
+    window.scrollTo({ top: topo + Math.min((i + 0.5) * passoPx, curso), behavior: "smooth" });
   };
 
   return (
     <section className="ini-visita" id="primeira-visita" aria-labelledby="ini-visita-t">
       <div ref={trilho} className={guiada ? "ini-visita__trilho ini-visita__trilho--guiado" : "ini-visita__trilho"}
-        style={guiada ? { height: `calc(100vh + ${PASSOS.length * 55}vh)` } : undefined}>
+        style={guiada && medidas.palco ? { height: medidas.palco + curso } : undefined}>
         <div ref={palco} className="ini-visita__palco">
           <div className="ini-visita__intro">
             <h2 id="ini-visita-t" className="ini-titulo">Sua primeira visita</h2>
@@ -153,7 +230,13 @@ function PrimeiraVisita() {
               <Link to="/atendimentos" className="ini-link">Saiba como funciona cada atendimento <ArrowRight size={18} /></Link>
             </div>
           </div>
-          <ol className="ini-sanfona">
+          <ol
+            className="ini-sanfona"
+            onMouseEnter={() => setPausada((p) => ({ ...p, mouse: true }))}
+            onMouseLeave={() => setPausada((p) => ({ ...p, mouse: false }))}
+            onFocus={() => setPausada((p) => ({ ...p, foco: true }))}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPausada((p) => ({ ...p, foco: false })); }}
+          >
             {PASSOS.map((p, i) => (
               <li key={p.nome} className={`ini-sanfona__item ini-tom-${i}${aberto === i ? " ini-sanfona__item--aberto" : ""}`}>
                 <button type="button" className="ini-sanfona__botao" aria-expanded={aberto === i} onClick={() => escolher(i)}>
@@ -191,17 +274,52 @@ const horaBonita = (h: string) => {
 
 const DIA_CURTO: Record<string, string> = { DOM: "Dom", SEG: "Seg", TER: "Ter", QUA: "Qua", QUI: "Qui", SEX: "Sex", SAB: "Sáb", "SÁB": "Sáb" };
 
+// Próximo encontro a partir do dia de hoje, só pela grade da semana (usado quando a situação da casa não indica um).
+function proximoPelaSemana(hoje: number): Trabalho | null {
+  for (let n = 0; n < 7; n++) {
+    const dia = (hoje + n) % 7;
+    const t = SEMANA.filter((x) => x.dia === dia && !x.sabado).sort((a, b) => a.inicio - b.inicio)[0];
+    if (t) return t;
+  }
+  return SEMANA[0] ?? null;
+}
+
+const primeiraMaiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function ProximoEncontro({ palestras }: { palestras: Palestra[] }) {
+  const situacao = useSituacaoDaCasa(palestras);
+  const surgir = useSurgir();
+  const agora = situacao.tipo === "aberta" || situacao.tipo === "online";
+  const t = situacao.trabalho ?? proximoPelaSemana(diaDeHojeNoLar());
+  if (!t) return null;
+  const quando = agora ? "hoje" : situacao.tipo === "fechada" ? situacao.quando : "";
+  const dia = quando === "hoje" || quando === "amanhã" ? primeiraMaiuscula(quando) : t.rotuloDia.split(",")[0];
+  return (
+    <motion.div className={`ini-destaque${agora ? " ini-destaque--agora" : ""}`} {...surgir()}>
+      <span className="ini-destaque__selo">{agora ? "Acontecendo agora" : "Próximo encontro"}</span>
+      <div className="ini-destaque__quando">
+        <span className="ini-destaque__dia">{dia}</span>
+        <span className="ini-destaque__hora">{t.horario}</span>
+      </div>
+      <strong className="ini-destaque__nome">{t.nome}</strong>
+    </motion.div>
+  );
+}
+
 function Semana({ palestras }: { palestras: Palestra[] }) {
   const hoje = diaDeHojeNoLar();
+  const surgir = useSurgir();
+  const { lista, item } = useCascata();
   return (
     <section className="ini-semana" id="semana" aria-labelledby="ini-semana-t">
       <div className="ini-semana__cabeca">
         <motion.h2 id="ini-semana-t" className="ini-titulo" {...surgir()}>A semana da casa</motion.h2>
         <span className="ini-semana__conta">{SEMANA.length} encontros, todos gratuitos</span>
       </div>
-      <ul className="ini-lista">
+      <ProximoEncontro palestras={palestras} />
+      <motion.ul className="ini-lista" {...lista}>
         {SEMANA.map((t, i) => (
-          <motion.li key={t.id} className="ini-lista__item" {...surgir(0.05 * i)}>
+          <motion.li key={t.id} className="ini-lista__item" {...item(i)}>
             <span className={`ini-lista__sol${t.dia === hoje ? " ini-lista__sol--hoje" : ""}`} aria-hidden="true">
               {t.rotuloDia.slice(0, 3)}
             </span>
@@ -214,7 +332,7 @@ function Semana({ palestras }: { palestras: Palestra[] }) {
             </div>
           </motion.li>
         ))}
-      </ul>
+      </motion.ul>
 
       <div className="ini-semana__cabeca ini-semana__cabeca--segunda">
         <h3 className="ini-titulo">Próximas palestras</h3>
@@ -223,12 +341,12 @@ function Semana({ palestras }: { palestras: Palestra[] }) {
       {palestras.length === 0 ? (
         <p className="ini-corpo">As próximas palestras serão publicadas em breve.</p>
       ) : (
-        <ul className="ini-lista">
+        <motion.ul className="ini-lista" {...lista}>
           {palestras.slice(0, 6).map((p, i) => {
             const [, mes, dia] = p.data.split("-");
             const meta = [DIA_CURTO[p.dia_semana.toUpperCase()] ?? p.dia_semana, p.palestrante !== "-" ? p.palestrante : null].filter(Boolean).join(", com ");
             return (
-              <motion.li key={p.id} className="ini-lista__item" {...surgir(0.05 * i)}>
+              <motion.li key={p.id} className="ini-lista__item" {...item(i)}>
                 <span className="ini-lista__sol ini-lista__sol--data" aria-hidden="true">
                   <b>{dia}</b>{MESES[Number(mes) - 1]}
                 </span>
@@ -242,7 +360,7 @@ function Semana({ palestras }: { palestras: Palestra[] }) {
               </motion.li>
             );
           })}
-        </ul>
+        </motion.ul>
       )}
     </section>
   );
@@ -260,6 +378,7 @@ function Acoes() {
   }, [lista]);
   const faixa = useRef<HTMLUListElement>(null);
   const [atual, setAtual] = useState(0);
+  const surgir = useSurgir();
 
   useEffect(() => {
     const el = faixa.current;
@@ -358,6 +477,8 @@ const ESDE_PONTOS = [
 ];
 
 function Estudos() {
+  const surgir = useSurgir();
+  const { lista, item } = useCascata();
   return (
     <section className="ini-estudos" id="formacao" aria-labelledby="ini-estudos-t">
       <div className="ini-estudos__lado">
@@ -372,9 +493,9 @@ function Estudos() {
         </motion.p>
         <a href={INSCRICAO_ESDE} className="ini-botao">Quero me inscrever no ESDE</a>
       </div>
-      <ul className="ini-estudos__lista">
+      <motion.ul className="ini-estudos__lista" {...lista}>
         {ESDE_PONTOS.map((c, i) => (
-          <motion.li key={c.id} {...surgir(0.05 * i)}>
+          <motion.li key={c.id} {...item(i)}>
             <a href={INSCRICAO_ESDE}>
               <span className="ini-estudos__ponto" aria-hidden="true" />
               <span>
@@ -385,7 +506,7 @@ function Estudos() {
             </a>
           </motion.li>
         ))}
-      </ul>
+      </motion.ul>
     </section>
   );
 }
@@ -405,6 +526,7 @@ const SolComMuda = () => (
 );
 
 function Voluntariar() {
+  const surgir = useSurgir();
   return (
     <section className="ini-voluntario" aria-labelledby="ini-vol-t">
       <div className="ini-voluntario__forma"><SolComMuda /></div>
@@ -423,6 +545,7 @@ function Voluntariar() {
 
 /* ───────── 8. A casa ───────── */
 function ACasa() {
+  const surgir = useSurgir();
   return (
     <section className="ini-casa" aria-labelledby="ini-casa-t">
       <div className="ini-casa__painel">
@@ -465,6 +588,7 @@ const Linha = ({ href, icone, children, externo }: { href: string; icone: ReactN
 );
 
 function Visite() {
+  const surgir = useSurgir();
   return (
     <section className="ini-visite" id="visite" aria-labelledby="ini-visite-t">
       <motion.div className="ini-cupom" {...surgir()}>
@@ -515,7 +639,7 @@ export default function Inicio() {
     return () => window.clearTimeout(t);
   }, []);
   return (
-    <main className="ini">
+    <main className="ini ini--home">
       <Abertura palestras={lista} />
       <Convite />
       <PrimeiraVisita />
