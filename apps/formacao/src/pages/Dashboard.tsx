@@ -165,23 +165,6 @@ export default function Dashboard() {
               </section>
             )}
 
-            {(data?.avisos.length ?? 0) > 0 && (
-              <section aria-labelledby="avisos-titulo">
-                <div className="flex items-end justify-between mb-3">
-                  <h2 id="avisos-titulo" className="text-[20px] font-semibold text-white">Avisos da Casa</h2>
-                  <Link to="/avisos" className="text-[14px] font-semibold text-[#b4b4b4] hover:text-white">Ver todos</Link>
-                </div>
-                <div className="grid gap-3 md:grid-cols-3">
-                  {data!.avisos.map((a) => (
-                    <Link key={a.id} to="/avisos" className="rounded-xl bg-[#111] p-5 hover:bg-[#1a1a1a] transition-colors">
-                      <p className="text-[12px] text-[#949494]">{new Date(a.starts_at || a.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}</p>
-                      <p className="mt-1 text-[16px] font-semibold text-white leading-snug line-clamp-2">{a.title}</p>
-                      {a.description && <p className="mt-1 text-[14px] text-[#b4b4b4] line-clamp-2">{a.description}</p>}
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            )}
           </div>
         </>
       )}

@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Link, useLocation } from 'react-router-dom';
 import { MolduraSimples, type AreasLsl } from '@/compartilhado';
 import { useAuth } from '@/contexts/AuthContext';
+import { ModoAlunoContext } from './PaginaAluno';
 import './aluno-noite.css';
 
 // Moldura do aluno na Formação: barra de sistemas no topo, menu da Formação logo abaixo e o conteúdo
@@ -11,7 +12,6 @@ import './aluno-noite.css';
 const LINKS = [
   { href: '/dashboard', rotulo: 'Início' },
   { href: '/explore', rotulo: 'Cursos' },
-  { href: '/avisos', rotulo: 'Avisos' },
   { href: '/biblioteca', rotulo: 'Biblioteca' },
   { href: '/minha-frequencia', rotulo: 'Minha frequência' },
 ];
@@ -55,7 +55,7 @@ export function AlunoLayout({ children, areas, usuario, navegar, facilitador, ad
 
   return (
     <MolduraSimples cliente={supabase} sistema="formacao" areas={areas} usuario={usuario} navegar={navegar} avisos={menu} semOQueFazer aoSair={sair}>
-      <div className="lsl-noite min-h-[calc(100vh-108px)]">{children}</div>
+      <div className="lsl-noite min-h-[calc(100vh-108px)]"><ModoAlunoContext.Provider value={true}>{children}</ModoAlunoContext.Provider></div>
     </MolduraSimples>
   );
 }

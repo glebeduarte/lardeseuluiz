@@ -5,8 +5,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { MolduraSistema, useAreasLsl, type GrupoMenuLsl, type LinkLslProps } from '@/compartilhado';
 import { AlunoLayout } from '@/components/aluno/AlunoLayout';
 import {
-  Loader2, LayoutDashboard, BookOpen, Users, UserCog, FolderOpen, Mail, Megaphone, Library,
-  ClipboardCheck, ListChecks, CalendarCheck, Bell, Link2, GraduationCap, Eye,
+  Loader2, LayoutDashboard, BookOpen, Users, UserCog, FolderOpen, Mail, Library,
+  ClipboardCheck, ListChecks, CalendarCheck, Link2, GraduationCap, Eye,
 } from 'lucide-react';
 
 interface DashboardLayoutProps {
@@ -21,7 +21,6 @@ const gruposAluno: GrupoMenuLsl[] = [
     itens: [
       { href: '/dashboard', rotulo: 'Início', icone: LayoutDashboard },
       { href: '/explore', rotulo: 'Meus cursos', icone: BookOpen },
-      { href: '/avisos', rotulo: 'Avisos', icone: Bell },
       { href: '/biblioteca', rotulo: 'Biblioteca', icone: Library },
       { href: '/minha-frequencia', rotulo: 'Minha frequência', icone: CalendarCheck },
     ],
@@ -51,13 +50,7 @@ const gruposAdmin: GrupoMenuLsl[] = [
       { href: '/admin/attendance', rotulo: 'Presenças', icone: ListChecks },
     ],
   },
-  {
-    rotulo: 'Comunicação',
-    itens: [
-      { href: '/admin/emails', rotulo: 'E-mails', icone: Mail },
-      { href: '/admin/announcements', rotulo: 'Avisos', icone: Megaphone },
-    ],
-  },
+  { rotulo: 'Comunicação', itens: [{ href: '/admin/emails', rotulo: 'E-mails', icone: Mail }] },
   { rotulo: 'Sistema', itens: [{ href: '/admin/admins', rotulo: 'Administradores', icone: UserCog }] },
   {
     rotulo: 'Aluno',
