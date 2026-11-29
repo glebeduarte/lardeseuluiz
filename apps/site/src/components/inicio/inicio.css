@@ -228,14 +228,11 @@
 }
 .ini-acoes__setas button:hover:not(:disabled) { background: #ffd451; }
 .ini-acoes__setas button:disabled { opacity: .35; cursor: default; }
-.ini-acoes__faixa {
-  list-style: none; margin: 0; padding: 0 var(--ini-gut); display: flex; gap: 20px;
-  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0 var(--ini-gut); scrollbar-width: none;
-  -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
-}
-.ini-acoes__faixa::-webkit-scrollbar { display: none; }
+.ini-acoes__viewport { overflow: hidden; padding: 0 var(--ini-gut); cursor: grab; }
+.ini-acoes__viewport:active { cursor: grabbing; }
+.ini-acoes__faixa { list-style: none; margin: 0; padding: 0; display: flex; gap: 20px; touch-action: pan-y pinch-zoom; }
 .ini-acao {
-  flex: 0 0 min(820px, 78vw); scroll-snap-align: start; display: grid; grid-template-columns: 5fr 6fr; gap: 36px; align-items: center;
+  flex: 0 0 min(820px, 78vw); min-width: 0; transform-origin: center; will-change: transform, opacity; display: grid; grid-template-columns: 5fr 6fr; gap: 36px; align-items: center;
   padding: 36px; border-radius: var(--ini-raio); background: var(--ini-papel); transition: background .3s;
 }
 .ini-acao--atual { background: #fff8e0; }
@@ -251,8 +248,12 @@
   background: transparent; color: var(--ini-suave); font: 600 15px/1 var(--font-body);
 }
 .ini-acoes__pontos button::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ini-ouro); }
-.ini-acoes__pontos button.ativo { background: #fff3cc; color: var(--ini-tinta); }
-.ini-acoes__pontos button.ativo::before { background: var(--ini-ouro); }
+.ini-acoes__pontos button { position: relative; isolation: isolate; }
+.ini-acoes__pontos button.ativo { color: var(--ini-tinta); }
+/* Indicador amarelo compartilhado (layoutId): desliza de uma aba para a outra. */
+.ini-acoes__aba { position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--ini-ouro); }
+.ini-acoes__pontos button.ativo::before { border-color: var(--ini-tinta); }
+.ini-acoes__pontos button.ativo::before { background: var(--ini-tinta); }
 
 /* ───────── 6. Estudos ───────── */
 .ini-estudos { padding: var(--ini-secao) var(--ini-gut); background: #e8f3f2; display: grid; grid-template-columns: 5fr 7fr; gap: 48px 72px; }
@@ -430,13 +431,11 @@
 }
 
 .ini section[id] { scroll-margin-top: 80px; }
-.ini-acoes__faixa::after { content: ""; flex: 0 0 1px; }
 
 .ini-acoes__setas--baixo { display: none; }
 @media (max-width: 900px) {
   .ini-acoes__setas--baixo { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 22px; font-weight: 600; color: var(--ini-suave); }
   .ini-acoes__pontos { margin-top: 12px; }
-  .ini-acao { scroll-snap-stop: always; }
 }
 .ini-pagina .site-nav__brand { flex-shrink: 0; }
 @media (max-width: 1360px) and (min-width: 861px) {

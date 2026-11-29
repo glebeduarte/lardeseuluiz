@@ -471,8 +471,8 @@ function Semana({ palestras }: { palestras: Palestra[] }) {
 }
 
 /* ───────── 5. Ações sociais ───────── */
-// Uma faixa de cartões que desliza para o lado (dedo, roda do mouse ou setas).
-// Cada ação é um sol com a foto dentro; os pontinhos embaixo mostram onde você está e levam direto a uma ação.
+// Carrossel Embla: arrastar no computador, swipe no celular. O cartão em foco fica inteiro; os vizinhos
+// ficam em scale 0.94 e opacity 0.6, interpolados pelo progresso da rolagem do carrossel.
 function Acoes() {
   const { data: lista = [] } = useProjetos();
   // A Sopa Solidária abre sempre a faixa; as outras seguem a ordem definida na Governança.
@@ -480,41 +480,44 @@ function Acoes() {
     const sopa = lista.filter((a) => a.slug === "sopa-solidaria" || /sopa solid/i.test(a.name));
     return [...sopa, ...lista.filter((a) => !sopa.includes(a))];
   }, [lista]);
-  const faixa = useRef<HTMLUListElement>(null);
+  const reduzir = useReducedMotion();
+  const [viewport, api] = useEmblaCarousel({ align: "start", containScroll: "trimSnaps", duration: reduzir ? 1 : 25 });
   const [atual, setAtual] = useState(0);
   const surgir = useSurgir();
 
   useEffect(() => {
-    const el = faixa.current;
-    if (!el) return;
-    const medir = () => {
-      const passo = (el.children[1] as HTMLElement | undefined)?.offsetLeft ?? 0;
-      const base = (el.children[0] as HTMLElement | undefined)?.offsetLeft ?? 0;
-      const largura = passo - base;
-      if (largura <= 0) return;
-      const fim = el.scrollLeft >= el.scrollWidth - el.clientWidth - 4;
-      setAtual(fim ? acoes.length - 1 : Math.round(el.scrollLeft / largura));
+    if (!api) return;
+    const cartoes = api.slideNodes();
+    const aplicar = () => {
+      const snaps = api.scrollSnapList();
+      const progresso = api.scrollProgress();
+      const passo = snaps.length > 1 ? snaps[1] - snaps[0] : 1;
+      cartoes.forEach((el, i) => {
+        if (reduzir) { el.style.transform = ""; el.style.opacity = i === api.selectedScrollSnap() ? "1" : "0.6"; return; }
+        const snap = snaps[api.internalEngine().slideRegistry.findIndex((g) => g.includes(i))] ?? 0;
+        const d = Math.min(1, Math.abs(snap - progresso) / (passo || 1));
+        el.style.transform = `scale(${1 - 0.06 * d})`;
+        el.style.opacity = String(1 - 0.4 * d);
+      });
     };
-    medir();
-    el.addEventListener("scroll", medir, { passive: true });
-    return () => el.removeEventListener("scroll", medir);
-  }, [acoes.length]);
+    const selecionar = () => setAtual(api.selectedScrollSnap());
+    aplicar(); selecionar();
+    api.on("scroll", aplicar).on("reInit", aplicar).on("select", selecionar).on("reInit", selecionar);
+    return () => { api.off("scroll", aplicar).off("reInit", aplicar).off("select", selecionar).off("reInit", selecionar); };
+  }, [api, reduzir, acoes.length]);
 
+  const total = api ? api.scrollSnapList().length : acoes.length;
   // No celular, a lista de nomes acompanha a ação que está na tela.
   const pontos = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const row = pontos.current;
     const chip = row?.children[atual] as HTMLElement | undefined;
     if (row && chip && row.scrollWidth > row.clientWidth) {
-      row.scrollTo({ left: chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
+      row.scrollTo({ left: chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: reduzir ? "auto" : "smooth" });
     }
-  }, [atual]);
+  }, [atual, reduzir]);
 
-  const irPara = (i: number) => {
-    const el = faixa.current;
-    const alvo = el?.children[Math.max(0, Math.min(i, acoes.length - 1))] as HTMLElement | undefined;
-    if (el && alvo) el.scrollTo({ left: alvo.offsetLeft - el.offsetLeft, behavior: "smooth" });
-  };
+  const irPara = (i: number) => api?.scrollTo(Math.max(0, Math.min(i, total - 1)), !!reduzir);
 
   if (acoes.length === 0) return null;
   return (
@@ -527,45 +530,54 @@ function Acoes() {
           </motion.p>
         </div>
         <div className="ini-acoes__setas">
-          <button type="button" onClick={() => irPara(atual - 1)} disabled={atual === 0} aria-label="Ação anterior"><ArrowLeft size={22} /></button>
-          <button type="button" onClick={() => irPara(atual + 1)} disabled={atual >= acoes.length - 1} aria-label="Próxima ação"><ArrowRight size={22} /></button>
+          <button type="button" onClick={() => api?.scrollPrev(!!reduzir)} disabled={atual === 0} aria-label="Ação anterior"><ArrowLeft size={22} /></button>
+          <button type="button" onClick={() => api?.scrollNext(!!reduzir)} disabled={atual >= total - 1} aria-label="Próxima ação"><ArrowRight size={22} /></button>
         </div>
       </div>
 
-      <ul ref={faixa} className="ini-acoes__faixa" aria-label="Ações sociais do Lar">
-        {acoes.map((a, i) => (
-          <li key={a.id} className={`ini-acao${i === atual ? " ini-acao--atual" : ""}`}>
-            <div className="ini-acao__sol">
-              <img src={a.cover_url ?? jardim} alt={a.name} width={600} height={600} loading="lazy" />
-            </div>
-            <div className="ini-acao__texto">
-              <h3 className="ini-lead">{a.name}</h3>
-              <p>{a.summary ?? a.description}</p>
-              {a.schedule && <p className="ini-acao__quando">{a.schedule}</p>}
-              <div className="ini-acao__botoes">
-                <Link to={`/projetos/${a.slug}`} className="ini-botao">Quero participar</Link>
-                {a.whatsapp_group_url && (
-                  <a href={a.whatsapp_group_url} target="_blank" rel="noopener noreferrer" className="ini-botao ini-botao--claro">Grupo no WhatsApp</a>
-                )}
+      <div ref={viewport} className="ini-acoes__viewport">
+        <ul className="ini-acoes__faixa" aria-label="Ações sociais do Lar">
+          {acoes.map((a, i) => (
+            <li key={a.id} className={`ini-acao${i === atual ? " ini-acao--atual" : ""}`}>
+              <div className="ini-acao__sol">
+                <img src={a.cover_url ?? jardim} alt={a.name} width={600} height={600} loading="lazy" draggable={false} />
               </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+              <div className="ini-acao__texto">
+                <h3 className="ini-lead">{a.name}</h3>
+                <p>{a.summary ?? a.description}</p>
+                {a.schedule && <p className="ini-acao__quando">{a.schedule}</p>}
+                <div className="ini-acao__botoes">
+                  <Link to={`/projetos/${a.slug}`} className="ini-botao">Quero participar</Link>
+                  {a.whatsapp_group_url && (
+                    <a href={a.whatsapp_group_url} target="_blank" rel="noopener noreferrer" className="ini-botao ini-botao--claro">Grupo no WhatsApp</a>
+                  )}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <div className="ini-acoes__setas ini-acoes__setas--baixo">
-        <button type="button" onClick={() => irPara(atual - 1)} disabled={atual === 0} aria-label="Ação anterior"><ArrowLeft size={22} /></button>
-        <span>{atual + 1} de {acoes.length}</span>
-        <button type="button" onClick={() => irPara(atual + 1)} disabled={atual >= acoes.length - 1} aria-label="Próxima ação"><ArrowRight size={22} /></button>
+        <button type="button" onClick={() => api?.scrollPrev(!!reduzir)} disabled={atual === 0} aria-label="Ação anterior"><ArrowLeft size={22} /></button>
+        <span>{atual + 1} de {total}</span>
+        <button type="button" onClick={() => api?.scrollNext(!!reduzir)} disabled={atual >= total - 1} aria-label="Próxima ação"><ArrowRight size={22} /></button>
       </div>
 
       <div ref={pontos} className="ini-acoes__pontos" role="tablist" aria-label="Escolher ação">
-        {acoes.map((a, i) => (
-          <button key={a.id} type="button" role="tab" aria-selected={i === atual} aria-label={a.name}
-            className={i === atual ? "ativo" : ""} onClick={() => irPara(i)}>
-            <span>{a.name}</span>
-          </button>
-        ))}
+        {acoes.map((a, i) => {
+          const ativa = i === Math.min(atual, acoes.length - 1);
+          return (
+            <button key={a.id} type="button" role="tab" aria-selected={ativa} aria-label={a.name}
+              className={ativa ? "ativo" : ""} onClick={() => irPara(i)}>
+              {ativa && (
+                <motion.span layoutId="ini-acoes-aba" className="ini-acoes__aba"
+                  transition={{ duration: reduzir ? 0 : 0.4, ease: EASE }} aria-hidden="true" />
+              )}
+              <span>{a.name}</span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
