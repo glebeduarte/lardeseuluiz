@@ -5,7 +5,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { enrollUserInCourse } from '@/lib/enrollments';
+import { enrollUserInCourse, ehEsde } from '@/lib/enrollments';
 import { useVitrine, type CursoVitrine } from '@/lib/vitrine';
 import { Cartaz, CartaoContinuar, Destaque, FaixaAoVivo, Fileira } from '@/components/aluno/Vitrine';
 
@@ -53,6 +53,7 @@ export default function Dashboard() {
     const { error } = await enrollUserInCourse(user.id, c.id);
     setInscrevendo(null);
     if (error) return toast({ title: 'Não foi possível fazer a inscrição', description: 'Tente de novo ou fale com a Secretaria de Formação.', variant: 'destructive' });
+    if (ehEsde(c.titulo)) { qc.invalidateQueries({ queryKey: ['vitrine-aluno'] }); return navigate(`/inscricao/confirmada/${c.id}`); }
     toast({ title: 'Inscrição feita', description: `Você já pode assistir a ${c.titulo}.` });
     qc.invalidateQueries({ queryKey: ['vitrine-aluno'] });
   };

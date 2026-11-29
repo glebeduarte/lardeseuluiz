@@ -32,3 +32,6 @@ export async function enrollUserInCourse(userId: string, courseId: string) {
     });
   return { error };
 }
+
+/** ESDE 1, 2 e 3: depois da inscrição vão para /inscricao/confirmada/:cursoId (grupo de WhatsApp obrigatório). */
+export const ehEsde = (titulo: string | null | undefined) => /\bESDE\b/i.test(titulo ?? '');

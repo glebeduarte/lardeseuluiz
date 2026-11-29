@@ -8,7 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
-import { enrollUserInCourse } from '@/lib/enrollments';
+import { enrollUserInCourse, ehEsde } from '@/lib/enrollments';
 import { CARTAZ, NOME_CATEGORIA, imagem, imagemSrcSet, videoEmbed } from '@/lib/vitrine';
 import { getStudyLineLabel } from '@/components/StudyLineIcons';
 import { ArrowLeft, Check, ChevronDown, Lock, Play } from 'lucide-react';
@@ -93,6 +93,7 @@ export default function CoursePage() {
     const { error } = await enrollUserInCourse(user.id, course.id);
     setInscrevendo(false);
     if (error) return toast({ title: 'Não foi possível fazer a inscrição', description: 'Tente de novo ou fale com a Secretaria de Formação.', variant: 'destructive' });
+    if (ehEsde(course.title)) { qc.invalidateQueries({ queryKey: ['vitrine-aluno'] }); return navigate(`/inscricao/confirmada/${course.id}`); }
     toast({ title: 'Inscrição feita', description: 'Já pode começar a primeira aula.' });
     qc.invalidateQueries({ queryKey: ['vitrine-aluno'] });
     setLoading(true);
