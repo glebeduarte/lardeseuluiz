@@ -23,6 +23,7 @@ function fmtDia(iso: string) {
 
 
 const ABAS = [
+  "totais",
   "incompletos",
   "ativos",
   "registros",
@@ -37,7 +38,7 @@ type Aba = (typeof ABAS)[number];
 export const Route = createFileRoute("/relatorios")({
   validateSearch: (search: Record<string, unknown>): { aba: Aba } => {
     const aba = String(search.aba ?? "");
-    return { aba: (ABAS as readonly string[]).includes(aba) ? (aba as Aba) : "incompletos" };
+    return { aba: (ABAS as readonly string[]).includes(aba) ? (aba as Aba) : "totais" };
   },
   head: () => ({
     meta: [
@@ -68,6 +69,8 @@ type Consulente = {
   uso_drogas: boolean;
   uso_alcool: boolean;
   uso_medicacoes: boolean;
+  data_dialogo: string | null;
+  alta_at: string | null;
 };
 type Designacao = { id: string; consulente_id: string; maca_id: string; status: string };
 
@@ -81,7 +84,7 @@ function RelatoriosPage() {
     queryFn: async () => {
       const [mRes, cRes, dRes] = await Promise.all([
         supabase.from("macas").select("id, numero, nome, dia, categoria, cor_hex, lotacao_max").eq("ativa", true).order("numero"),
-        supabase.from("consulentes").select("id, nome, telefone, data_nascimento, dialogador_id, conhece_doutrina, evangelho_no_lar, trabalhador, tratamento_distancia, ideias_suicidas, ideacao_criminosa, uso_drogas, uso_alcool, uso_medicacoes"),
+        supabase.from("consulentes").select("id, nome, telefone, data_nascimento, dialogador_id, conhece_doutrina, evangelho_no_lar, trabalhador, tratamento_distancia, ideias_suicidas, ideacao_criminosa, uso_drogas, uso_alcool, uso_medicacoes, data_dialogo, alta_at"),
         supabase.from("designacoes").select("id, consulente_id, maca_id, status").eq("status", "ativa"),
       ]);
       if (mRes.error) throw mRes.error;
@@ -175,6 +178,62 @@ function RelatoriosPage() {
   }, [data, regData, periodo]);
 
 
+
+  const totais = useMemo(() => {
+    if (!data || !regData) return null;
+    const hoje = new Date();
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const hojeIso = iso(hoje);
+    const corte = (() => {
+      if (periodo === "tudo") return "0000-01-01";
+      const d = new Date();
+      d.setDate(d.getDate() - Number(periodo));
+      return iso(d);
+    })();
+    const sessaoById = new Map(regData.sessoes.map((s) => [s.id, s]));
+    type Cont = { presente: number; distancia: number; ausente: number; justificada: number; emergencia: number };
+    const zero = (): Cont => ({ presente: 0, distancia: 0, ausente: 0, justificada: 0, emergencia: 0 });
+    const porData = new Map<string, Cont & { tipo: string }>();
+    const geral = zero();
+    for (const p of regData.presencas) {
+      const sess = sessaoById.get(p.sessao_id);
+      if (!sess || sess.data < corte || sess.data > hojeIso) continue;
+      const cur = porData.get(sess.data) ?? { ...zero(), tipo: sess.tipo };
+      const chave: keyof Cont =
+        p.status === "presente" ? "presente"
+        : p.status === "atendimento_distancia" ? "distancia"
+        : p.status === "ausente" ? "ausente"
+        : p.status === "falta_justificada" ? "justificada"
+        : "emergencia";
+      cur[chave]++;
+      geral[chave]++;
+      porData.set(sess.data, cur);
+    }
+    const resumo = (c: Cont) => {
+      const atendimentos = c.presente + c.distancia + c.emergencia;
+      const faltas = c.ausente + c.justificada;
+      const total = atendimentos + faltas;
+      return { ...c, atendimentos, faltas, total, taxa: total > 0 ? Math.round((atendimentos / total) * 100) : 0 };
+    };
+    const linhas = [...porData.entries()]
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([dataIso, c]) => ({ data: dataIso, tipo: c.tipo, ...resumo(c) }));
+    const porTipo = new Map<string, Cont>();
+    for (const [, c] of porData) {
+      const t = porTipo.get(c.tipo) ?? zero();
+      t.presente += c.presente; t.distancia += c.distancia; t.ausente += c.ausente; t.justificada += c.justificada; t.emergencia += c.emergencia;
+      porTipo.set(c.tipo, t);
+    }
+    const noPeriodo = (v: string | null) => !!v && v.slice(0, 10) >= corte && v.slice(0, 10) <= hojeIso;
+    return {
+      geral: resumo(geral),
+      linhas,
+      porTipo: [...porTipo.entries()].map(([tipo, c]) => ({ tipo, ...resumo(c), sessoes: linhas.filter((l) => l.tipo === tipo).length })),
+      sessoes: linhas.length,
+      novos: data.consulentes.filter((c) => noPeriodo(c.data_dialogo)).length,
+      altas: data.consulentes.filter((c) => noPeriodo(c.alta_at)).length,
+    };
+  }, [data, regData, periodo]);
 
   const rel = useMemo(() => {
     if (!data) return null;
@@ -335,6 +394,38 @@ function RelatoriosPage() {
   ];
 
 
+  type LinhaTotal = NonNullable<typeof totais>["linhas"][number];
+  const nomeTipo = (t: string) => (t === "terca" ? "Terça" : t === "sabado" ? "Sábado" : t);
+  const colsTotais: ExportColumn<LinhaTotal>[] = [
+    { key: "data", label: "Data", getValue: (r) => r.data.split("-").reverse().join("/") },
+    { key: "tipo", label: "Dia", getValue: (r) => nomeTipo(r.tipo) },
+    { key: "atendimentos", label: "Atendimentos", getValue: (r) => r.atendimentos },
+    { key: "presente", label: "Presenciais", getValue: (r) => r.presente },
+    { key: "distancia", label: "À distância", getValue: (r) => r.distancia },
+    { key: "emergencia", label: "Emergências", getValue: (r) => r.emergencia },
+    { key: "faltas", label: "Faltas", getValue: (r) => r.faltas },
+    { key: "ausente", label: "Ausências", getValue: (r) => r.ausente },
+    { key: "justificada", label: "Faltas justificadas", getValue: (r) => r.justificada },
+    { key: "total", label: "Total de registros", getValue: (r) => r.total },
+    { key: "taxa", label: "Taxa de comparecimento (%)", getValue: (r) => r.taxa },
+  ];
+
+  const seletorPeriodo = (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-2 text-sm">
+      <span className="text-muted-foreground">Período analisado:</span>
+      {([["30", "Últimos 30 dias"], ["60", "Últimos 60 dias"], ["90", "Últimos 90 dias"], ["tudo", "Todo o histórico"]] as const).map(([v, label]) => (
+        <button
+          key={v}
+          type="button"
+          onClick={() => setPeriodo(v)}
+          className={`rounded-full border px-3 py-1 text-xs transition ${periodo === v ? "border-transparent bg-primary text-primary-foreground font-medium" : "bg-card hover:bg-muted"}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
   const linhasLotacao = rel.macas
     .map((m) => {
       const ocupacao = rel.ativosPorMaca.get(m.id)?.length ?? 0;
@@ -375,6 +466,7 @@ function RelatoriosPage() {
 
       <Tabs value={aba} onValueChange={(v) => navigate({ search: { aba: v as Aba }, replace: true })} className="w-full">
         <TabsList className="w-full flex flex-wrap h-auto justify-start gap-1 p-1">
+          <TabsTrigger value="totais">Totais de atendimento</TabsTrigger>
           <TabsTrigger value="incompletos">Incompletos por maca</TabsTrigger>
           <TabsTrigger value="ativos">Ativos por maca</TabsTrigger>
           <TabsTrigger value="registros">Registros por maca</TabsTrigger>
@@ -385,20 +477,103 @@ function RelatoriosPage() {
           <TabsTrigger value="alertas">Alertas sensíveis</TabsTrigger>
         </TabsList>
 
+        <TabsContent value="totais" className="mt-4 space-y-4">
+          {seletorPeriodo}
+          <SectionHeader
+            title="Totais de atendimento"
+            desc="Soma de todos os registros de presença feitos nas sessões do período: atendimentos, faltas, novos consulentes e altas."
+            action={<ExportRelatorioButton filename="totais-de-atendimento" columns={colsTotais} rows={totais?.linhas ?? []} disabled={!totais} />}
+          />
+          {!totais ? (
+            <EmptyMsg text="Carregando totais..." />
+          ) : (
+            <>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <NumeroCard label="Atendimentos" value={totais.geral.atendimentos} detalhe={`${totais.geral.presente} presenciais · ${totais.geral.distancia} à distância${totais.geral.emergencia ? ` · ${totais.geral.emergencia} emergências` : ""}`} tom="verde" />
+                <NumeroCard label="Faltas" value={totais.geral.faltas} detalhe={`${totais.geral.ausente} ausências · ${totais.geral.justificada} justificadas`} tom="vermelho" />
+                <NumeroCard label="Taxa de comparecimento" value={`${totais.geral.taxa}%`} detalhe={`${totais.geral.total} registros em ${totais.sessoes} sessões`} tom="azul" />
+                <NumeroCard label="Novos e altas" value={`${totais.novos} / ${totais.altas}`} detalhe="consulentes dialogados / altas dadas" tom="ambar" />
+              </div>
+
+              {totais.porTipo.length > 0 && (
+                <div className="rounded-lg border bg-card overflow-x-auto">
+                  <div className="px-4 py-2 border-b bg-muted text-sm font-semibold text-foreground">Por dia de atendimento</div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Dia</TableHead>
+                        <TableHead>Sessões</TableHead>
+                        <TableHead>Atendimentos</TableHead>
+                        <TableHead>Faltas</TableHead>
+                        <TableHead>Taxa</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {totais.porTipo.map((t) => (
+                        <TableRow key={t.tipo}>
+                          <TableCell className="font-medium text-foreground">{nomeTipo(t.tipo)}</TableCell>
+                          <TableCell>{t.sessoes}</TableCell>
+                          <TableCell className="text-emerald-800 font-medium">{t.atendimentos}</TableCell>
+                          <TableCell className="text-destructive font-medium">{t.faltas}</TableCell>
+                          <TableCell>{t.taxa}%</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+
+              {totais.linhas.length === 0 ? (
+                <EmptyMsg text="Nenhum registro de presença no período." />
+              ) : (
+                <div className="rounded-lg border bg-card overflow-x-auto">
+                  <div className="px-4 py-2 border-b bg-muted text-sm font-semibold text-foreground">Por sessão ({totais.linhas.length})</div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Presenciais</TableHead>
+                        <TableHead>À distância</TableHead>
+                        <TableHead>Ausências</TableHead>
+                        <TableHead>Justificadas</TableHead>
+                        <TableHead>Total</TableHead>
+                        <TableHead>Taxa</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {totais.linhas.map((l) => (
+                        <TableRow key={l.data}>
+                          <TableCell>
+                            <span className="font-medium text-foreground">{l.data.split("-").reverse().join("/")}</span>
+                            <span className="ml-2 text-xs text-muted-foreground">{nomeTipo(l.tipo)}</span>
+                          </TableCell>
+                          <TableCell className="text-emerald-800">{l.presente}</TableCell>
+                          <TableCell>{l.distancia}</TableCell>
+                          <TableCell className="text-destructive">{l.ausente}</TableCell>
+                          <TableCell className="text-amber-800">{l.justificada}</TableCell>
+                          <TableCell className="font-medium">{l.total}</TableCell>
+                          <TableCell>{l.taxa}%</TableCell>
+                        </TableRow>
+                      ))}
+                      <TableRow className="bg-muted/50 font-semibold">
+                        <TableCell>Total</TableCell>
+                        <TableCell className="text-emerald-800">{totais.geral.presente}</TableCell>
+                        <TableCell>{totais.geral.distancia}</TableCell>
+                        <TableCell className="text-destructive">{totais.geral.ausente}</TableCell>
+                        <TableCell className="text-amber-800">{totais.geral.justificada}</TableCell>
+                        <TableCell>{totais.geral.total}</TableCell>
+                        <TableCell>{totais.geral.taxa}%</TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </>
+          )}
+        </TabsContent>
+
         <TabsContent value="registros" className="mt-4 space-y-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-2 text-sm">
-            <span className="text-muted-foreground">Período analisado:</span>
-            {([["30", "Últimos 30 dias"], ["60", "Últimos 60 dias"], ["90", "Últimos 90 dias"], ["tudo", "Todo o histórico"]] as const).map(([v, label]) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setPeriodo(v)}
-                className={`rounded-full border px-3 py-1 text-xs transition ${periodo === v ? "border-transparent bg-primary text-primary-foreground font-medium" : "bg-card hover:bg-muted"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {seletorPeriodo}
           <SectionHeader
             title="Registros de atendimento por maca"
             desc="Datas de atendimento previstas até hoje, quais já foram registradas e o resumo de presenças e faltas."
@@ -711,6 +886,22 @@ function KpiCard({ icon: Icon, label, value, tone, onClick }: { icon: typeof Use
       <div className="text-2xl font-bold text-foreground mt-2">{value}</div>
       <div className="text-xs text-muted-foreground">{label}</div>
     </button>
+  );
+}
+
+function NumeroCard({ label, value, detalhe, tom }: { label: string; value: number | string; detalhe: string; tom: "verde" | "vermelho" | "azul" | "ambar" }) {
+  const cores: Record<string, string> = {
+    verde: "text-emerald-800",
+    vermelho: "text-destructive",
+    azul: "text-primary",
+    ambar: "text-amber-800",
+  };
+  return (
+    <div className="rounded-xl border bg-card p-4 shadow-sm">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className={`text-3xl font-bold mt-1 ${cores[tom]}`}>{value}</div>
+      <div className="text-xs text-muted-foreground mt-1">{detalhe}</div>
+    </div>
   );
 }
 
