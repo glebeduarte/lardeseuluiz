@@ -5,6 +5,9 @@ import useEmblaCarousel from "embla-carousel-react";
 import { ArrowLeft, ArrowRight, MapPin, MessageCircle, Mail, Instagram, Youtube } from "lucide-react";
 import { hojeISO, MESES, usePalestras, useProjetos, type Palestra } from "@/lib/site-dados";
 import { SEMANA, diaDeHojeNoLar, useSituacaoDaCasa, type Trabalho } from "./agenda-casa";
+import Lenis from "lenis";
+import "lenis/dist/lenis.css";
+import { registrarLenis, rolarPara } from "@/lib/rolagem";
 import jardim from "@/assets/hero-bg.jpg";
 
 // Página inicial do site. A forma que conduz tudo é o sol dourado do logo do Lar:
@@ -110,7 +113,8 @@ function useCascata() {
 
 const irPara = (id: string) => (e: React.MouseEvent) => {
   e.preventDefault();
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const el = document.getElementById(id);
+  if (el) rolarPara(el);
 };
 
 /* ───────── 1. Abertura ───────── */
@@ -323,7 +327,7 @@ function PrimeiraVisita() {
     const t = trilho.current;
     if (!guiada || !t || passoPx <= 0) { setAberto(i); return; }
     const topo = t.getBoundingClientRect().top + window.scrollY - TOPO_PALCO;
-    window.scrollTo({ top: topo + Math.min((i + 0.5) * passoPx, curso), behavior: "smooth" });
+    rolarPara(topo + Math.min((i + 0.5) * passoPx, curso));
   };
 
   return (
@@ -821,10 +825,24 @@ function Visite() {
   );
 }
 
+/* ───────── Rolagem suave ───────── */
+// Lenis só no computador (ponteiro fino), com lerp 0.1. Desligado com "reduzir movimento" e em telas de toque.
+function useRolagemSuave() {
+  const reduzir = useReducedMotion();
+  const ponteiroFino = useMidia("(pointer: fine)");
+  useEffect(() => {
+    if (reduzir || !ponteiroFino) return;
+    const lenis = new Lenis({ lerp: 0.1, autoRaf: true });
+    registrarLenis(lenis);
+    return () => { registrarLenis(null); lenis.destroy(); };
+  }, [reduzir, ponteiroFino]);
+}
+
 /* ───────── Página ───────── */
 export default function Inicio() {
   const { data: palestras = [] } = usePalestras({ desde: hojeISO(), limite: 12 });
   const lista = useMemo(() => palestras, [palestras]);
+  useRolagemSuave();
   // Links como /#acoes, vindos de outras páginas, rolam até a seção certa.
   useEffect(() => {
     const id = window.location.hash.slice(1);

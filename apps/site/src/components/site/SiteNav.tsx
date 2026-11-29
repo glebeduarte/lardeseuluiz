@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { User } from "lucide-react";
 import logoLSL from "@/assets/logo-lsl.png";
+import { rolarPara } from "@/lib/rolagem";
 
 import { useAuth } from "@/hooks/useAuth";
 
@@ -57,7 +58,7 @@ const SiteNav = ({ solida = false }: { solida?: boolean }) => {
       navigate("/" + hash);
     } else {
       const el = document.getElementById(hash.replace("#", ""));
-      el?.scrollIntoView({ behavior: "smooth" });
+      if (el) rolarPara(el);
     }
   };
 
