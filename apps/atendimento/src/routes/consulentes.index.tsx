@@ -208,7 +208,7 @@ function ConsulentesList() {
     <>
       <CabecalhoPagina
         titulo="Consulentes"
-        descricao="Buscar fichas e histórico de atendimentos"
+        descricao="Encontre a ficha de qualquer consulente e veja em que maca ele está."
         acoes={
           <>
             {(isAdmin || isDialogador) && <TrabalhadorTratamentoDialog />}
@@ -220,28 +220,34 @@ function ConsulentesList() {
           </>
         }
       />
-      <div className="space-y-6">
+      <div className="space-y-5 font-['DM_Sans',_var(--font-sans)]">
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[220px] max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Buscar por nome ou telefone" value={q} onChange={(e) => { setQ(e.target.value); resetPage(); }} />
+          <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input className="h-12 rounded-full bg-card pl-11 pr-5 text-[15px]" aria-label="Buscar consulente" placeholder="Buscar por nome ou telefone" value={q} onChange={(e) => { setQ(e.target.value); resetPage(); }} />
         </div>
       </div>
 
       {meuAtencaoCount > 0 && (
-        <div className="text-xs text-primary bg-primary/10 border border-primary/20 border-l-4 border-l-primary rounded-md px-3 py-2 font-medium">
-          {meuAtencaoCount} encaminhado{meuAtencaoCount === 1 ? "" : "s"} para você (retorno ao diálogo ou alta) — destacado{meuAtencaoCount === 1 ? "" : "s"} no topo.
+        <div className="rounded-3xl bg-primary px-5 py-4 text-[15px] text-primary-foreground">
+          <strong className="block font-['Playfair_Display'] text-xl">
+            {meuAtencaoCount === 1 ? "1 consulente encaminhado para você" : `${meuAtencaoCount} consulentes encaminhados para você`}
+          </strong>
+          Voltaram para o diálogo ou estão prontos para a alta. Eles aparecem primeiro na lista.
         </div>
       )}
       {atencaoCount > 0 && (
-        <div className="text-xs text-amber-800 bg-amber-100 border border-amber-300 rounded-md px-3 py-2">
-          {atencaoCount} consulente{atencaoCount === 1 ? "" : "s"} requer{atencaoCount === 1 ? "" : "em"} atenção do diálogo (pendentes ou inativos) — listados no topo.
+        <div className="rounded-3xl bg-brand-gold-muted px-5 py-4 text-[15px] text-[#6b4600]">
+          <strong className="block font-['Playfair_Display'] text-xl">
+            {atencaoCount === 1 ? "1 consulente espera o diálogo" : `${atencaoCount} consulentes esperam o diálogo`}
+          </strong>
+          Têm diálogo pendente ou saíram da maca. Eles aparecem no topo da lista.
         </div>
       )}
 
 
-      <div className="rounded-lg border bg-card overflow-x-auto hidden md:block">
+      <div className="hidden overflow-x-auto rounded-3xl border bg-card md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -254,14 +260,14 @@ function ConsulentesList() {
             </TableRow>
             <TableRow className="hover:bg-transparent">
               <TableHead className="py-2">
-                <Input value={fNome} onChange={(e) => { setFNome(e.target.value); resetPage(); }} placeholder="Filtrar nome" className="h-7 text-xs" />
+                <Input value={fNome} onChange={(e) => { setFNome(e.target.value); resetPage(); }} placeholder="Filtrar nome" className="h-9 rounded-full text-sm" />
               </TableHead>
               <TableHead className="py-2">
-                <Input value={fTelefone} onChange={(e) => { setFTelefone(e.target.value); resetPage(); }} placeholder="Filtrar telefone" className="h-7 text-xs" />
+                <Input value={fTelefone} onChange={(e) => { setFTelefone(e.target.value); resetPage(); }} placeholder="Filtrar telefone" className="h-9 rounded-full text-sm" />
               </TableHead>
               <TableHead className="py-2">
                 <Select value={fStatus} onValueChange={(v) => { setFStatus(v as typeof fStatus); resetPage(); }}>
-                  <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-9 rounded-full text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="todos">Todos</SelectItem>
                     <SelectItem value="ativo">Ativo</SelectItem>
@@ -272,7 +278,7 @@ function ConsulentesList() {
               </TableHead>
               <TableHead className="py-2" />
               <TableHead className="py-2">
-                <Input value={fMaca} onChange={(e) => { setFMaca(e.target.value); resetPage(); }} placeholder="Filtrar maca" className="h-7 text-xs" />
+                <Input value={fMaca} onChange={(e) => { setFMaca(e.target.value); resetPage(); }} placeholder="Filtrar maca" className="h-9 rounded-full text-sm" />
               </TableHead>
               <TableHead className="py-2" />
             </TableRow>
@@ -342,20 +348,16 @@ function ConsulentesList() {
                     <Link to="/consulentes/$id" params={{ id: c.id }} className="block px-4 py-3">
                       <div className="font-medium flex items-center gap-2 flex-wrap">
                         {meuEncaminhamento && (
-                          <Badge className="text-[10px]">
+                          <Badge className="rounded-full text-xs">
                             Para você
                           </Badge>
                         )}
                         {c.nome}
                         {(c as { trabalhador?: boolean }).trabalhador && (
-                          <Badge variant="outline" className="text-[10px] uppercase bg-sky-100 text-sky-800 border-sky-300">
-                            Trab
-                          </Badge>
+                          <span className="rounded-full bg-brand-blue-muted px-2.5 py-0.5 text-xs font-semibold text-brand-blue-dark">Voluntário</span>
                         )}
                         {(c as { tratamento_distancia?: boolean }).tratamento_distancia && (
-                          <Badge variant="outline" className="text-[10px] uppercase bg-accent/20 text-accent-foreground border-accent">
-                            Dist
-                          </Badge>
+                          <span className="rounded-full bg-brand-gold-muted px-2.5 py-0.5 text-xs font-semibold text-[#8a5a00]">À distância</span>
                         )}
 
                         {c.ideias_suicidas && !isAlta && (
@@ -364,18 +366,18 @@ function ConsulentesList() {
                           </Badge>
                         )}
                         {isDialogoAlta && (
-                          <Badge variant="outline" className="text-xs bg-sky-100 text-sky-800 border-sky-300">
-                            Encaminhado para Alta
+                          <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-sky-100 text-sky-800">
+                            Encaminhado para alta
                           </Badge>
                         )}
                         {isEncaminhadoDialogo && (
-                          <Badge variant="outline" className="text-xs bg-amber-100 text-amber-800 border-amber-300">
+                          <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-amber-100 text-amber-800">
                             Encaminhado para diálogo
                           </Badge>
                         )}
                         {isInativoFalta && (
-                          <Badge variant="outline" className="text-xs bg-muted text-muted-foreground border-border">
-                            Ausente - precisa diálogo
+                          <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-muted text-muted-foreground">
+                            Faltou, precisa de diálogo
                           </Badge>
                         )}
                       </div>
@@ -384,17 +386,17 @@ function ConsulentesList() {
                   <TableCell className="text-sm text-muted-foreground">{c.telefone || "—"}</TableCell>
                   <TableCell>
                     {isAltaStatus ? (
-                      <Badge variant="outline" className="text-xs bg-sky-100 text-sky-800 border-sky-300">Alta</Badge>
+                      <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-sky-100 text-sky-800">Alta</Badge>
                     ) : ativa ? (
-                      <Badge variant="outline" className="text-xs bg-emerald-100 text-emerald-800 border-emerald-300">Ativo</Badge>
+                      <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-emerald-100 text-emerald-800">Ativo</Badge>
                     ) : (
-                      <Badge variant="outline" className="text-xs bg-muted text-muted-foreground border-border">Inativo</Badge>
+                      <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-muted text-muted-foreground">Inativo</Badge>
                     )}
                   </TableCell>
                   <TableCell className="text-center text-sm tabular-nums">
                     <div className="font-medium">{atendimentos}</div>
                     {proximoFim && (
-                      <div className="text-[11px] text-amber-800 font-medium">próximo de encerrar o ciclo</div>
+                      <div className="text-xs font-medium text-[#8a5a00]">fecha o ciclo na próxima</div>
                     )}
                   </TableCell>
                   <TableCell>
@@ -403,25 +405,25 @@ function ConsulentesList() {
                         {macasAtivas.map((m) => (
                           <span
                             key={m.numero}
-                            className="inline-block px-2 py-1 rounded-lg text-xs font-medium text-white shadow-sm"
-                            style={{ backgroundColor: m.cor_hex }}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1 text-sm font-medium"
                           >
-                            Maca {m.numero} · {m.nome}
+                            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: m.cor_hex }} />
+                            Maca {m.numero}, {m.nome}
                             {m.dia && (
-                              <span className="ml-1 opacity-90">({m.dia === "terca" ? "terça" : "sábado"})</span>
+                              <span className="text-muted-foreground">{m.dia === "terca" ? "terça" : "sábado"}</span>
                             )}
                           </span>
                         ))}
                       </div>
                     ) : macaFallback ? (
                       <span
-                        className="inline-block px-2 py-1 rounded-lg text-xs font-medium text-white shadow-sm opacity-60"
-                        style={{ backgroundColor: macaFallback.cor_hex }}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1 text-sm text-muted-foreground"
                       >
-                        Maca {macaFallback.numero} · {macaFallback.nome}
+                        <span className="h-2.5 w-2.5 rounded-full opacity-60" style={{ backgroundColor: macaFallback.cor_hex }} />
+                        Maca {macaFallback.numero}, {macaFallback.nome}
                       </span>
                     ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
+                      <span className="text-sm text-muted-foreground">Sem maca</span>
                     )}
                   </TableCell>
                   <TableCell className="text-right">
@@ -429,7 +431,7 @@ function ConsulentesList() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 text-xs gap-1"
+                        className="min-h-9 gap-1 rounded-full text-sm"
                         onClick={() => reativar(c.id)}
                       >
                         <RotateCcw className="h-3 w-3" /> Reativar
@@ -442,7 +444,7 @@ function ConsulentesList() {
             {total === 0 && (
               <TableRow>
                 <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                  Nenhum consulente encontrado.
+                  Nenhum consulente encontrado com essa busca.
                 </TableCell>
               </TableRow>
             )}
@@ -492,7 +494,7 @@ function ConsulentesList() {
           return (
             <Link key={c.id} to="/consulentes/$id" params={{ id: c.id }} className="block">
               <Card className={cn(
-                "rounded-xl shadow-sm border overflow-hidden active:bg-muted/50 transition-colors",
+                "overflow-hidden rounded-3xl border shadow-none transition active:scale-[.99]",
                 statusConfig.muted ? "bg-muted/40" : "bg-card"
               )}>
                 <div className="flex">
@@ -507,21 +509,21 @@ function ConsulentesList() {
                           {c.telefone || "Sem telefone"}
                         </p>
                       </div>
-                      <span className={cn("shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider", statusConfig.badge)}>
+                      <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold", statusConfig.badge)}>
                         {statusConfig.label}
                       </span>
                     </div>
 
                     <div className="mt-4 grid grid-cols-2 gap-4 border-t pt-3">
                       <div className="flex flex-col gap-1 min-w-0">
-                        <span className="text-[10px] uppercase text-muted-foreground font-bold tracking-tight">Maca</span>
+                        <span className="text-[13px] text-muted-foreground">Maca</span>
                         {ativa?.macas ? (
                           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground truncate">
                             <span
                               className="inline-block h-2.5 w-2.5 rounded-full shrink-0"
                               style={{ backgroundColor: ativa.macas.cor_hex }}
                             />
-                            <span className="truncate">Maca {ativa.macas.numero} · {ativa.macas.nome}</span>
+                            <span className="truncate">Maca {ativa.macas.numero}, {ativa.macas.nome}</span>
                           </span>
                         ) : ultimaCanc?.macas ? (
                           <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground truncate">
@@ -529,51 +531,51 @@ function ConsulentesList() {
                               className="inline-block h-2.5 w-2.5 rounded-full shrink-0 opacity-60"
                               style={{ backgroundColor: ultimaCanc.macas.cor_hex }}
                             />
-                            <span className="truncate">Maca {ultimaCanc.macas.numero} · {ultimaCanc.macas.nome}</span>
+                            <span className="truncate">Maca {ultimaCanc.macas.numero}, {ultimaCanc.macas.nome}</span>
                           </span>
                         ) : (
                           <span className={cn("text-sm italic", "text-muted-foreground")}>Nenhuma</span>
                         )}
                       </div>
                       <div className="flex flex-col gap-1">
-                        <span className="text-[10px] uppercase text-muted-foreground font-bold tracking-tight">Atendimentos</span>
+                        <span className="text-[13px] text-muted-foreground">Atendimentos</span>
                         <span className={cn("text-sm font-semibold tabular-nums", statusConfig.muted ? "text-muted-foreground" : "text-foreground")}>
                           {atendimentos} {atendimentos === 1 ? "sessão" : "sessões"}
                         </span>
                         {proximoFim && (
-                          <span className="text-[10px] font-medium text-amber-800">Próximo do fim</span>
+                          <span className="text-xs font-medium text-[#8a5a00]">Fecha o ciclo na próxima</span>
                         )}
                       </div>
                     </div>
 
                     <div className="mt-3 flex flex-wrap gap-2">
                       {meuEncaminhamento && (
-                        <Badge className="text-[10px]">
+                        <Badge className="rounded-full text-xs">
                           Para você
                         </Badge>
                       )}
                       {isDialogoAlta && (
-                        <Badge variant="outline" className="text-[10px] bg-sky-100 text-sky-800 border-sky-300">
-                          Encaminhado para Alta
+                        <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-sky-100 text-sky-800">
+                          Encaminhado para alta
                         </Badge>
                       )}
                       {isEncaminhadoDialogo && (
-                        <Badge variant="outline" className="text-[10px] bg-amber-100 text-amber-800 border-amber-300">
+                        <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-amber-100 text-amber-800">
                           Encaminhado para diálogo
                         </Badge>
                       )}
                       {isInativoFalta && (
-                        <Badge variant="outline" className="text-[10px] bg-muted text-muted-foreground border-border">
-                          Ausente - precisa diálogo
+                        <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-muted text-muted-foreground">
+                          Faltou, precisa de diálogo
                         </Badge>
                       )}
                       {(c as { trabalhador?: boolean }).trabalhador && (
-                        <Badge variant="outline" className="text-[10px] bg-sky-100 text-sky-800 border-sky-300">
-                          Trabalhador
+                        <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-sky-100 text-sky-800">
+                          Voluntário
                         </Badge>
                       )}
                       {(c as { tratamento_distancia?: boolean }).tratamento_distancia && (
-                        <Badge variant="outline" className="text-[10px] bg-accent/20 text-accent-foreground border-accent">
+                        <Badge variant="outline" className="rounded-full border-0 px-2.5 text-xs font-semibold bg-accent/20 text-accent-foreground">
                           Tratamento à distância
                         </Badge>
                       )}
@@ -590,7 +592,7 @@ function ConsulentesList() {
           );
         })}
         {total === 0 && (
-          <Card className="p-6 text-center text-sm text-muted-foreground rounded-xl">Nenhum consulente encontrado.</Card>
+          <Card className="p-6 text-center text-sm text-muted-foreground rounded-xl">Nenhum consulente encontrado com essa busca.</Card>
         )}
       </div>
 

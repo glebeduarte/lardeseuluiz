@@ -206,8 +206,8 @@ function Usuarios() {
   return (
     <>
       <CabecalhoPagina
-        titulo="Usuários"
-        descricao={isAdmin ? "Cadastre usuários individualmente ou importe via Excel. Papéis são cumulativos." : "Cadastre novos trabalhadores no sistema."}
+        titulo="Equipe"
+        descricao={isAdmin ? "Os voluntários do atendimento e o que cada um pode fazer no sistema. Uma pessoa pode ter mais de um papel." : "Cadastre novos voluntários no sistema."}
         acoes={<>
           {isAdmin && selected.size > 0 && (
             <AlertDialog>
@@ -244,27 +244,26 @@ function Usuarios() {
             </>
           )}
           <Button onClick={() => setOpenNovo(true)}>
-            <Plus className="w-4 h-4 mr-2" /> Novo usuário
+            <Plus className="w-4 h-4 mr-2" /> Nova pessoa
           </Button>
         </>}
       />
-      <div className="space-y-6">
+      <div className="space-y-5 font-['DM_Sans',_var(--font-sans)]">
 
-      <div className="flex items-center gap-2 max-w-md">
+      <div className="flex max-w-md items-center gap-2">
         <Input
+          className="h-12 rounded-full bg-card px-5 text-[15px]"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
           placeholder="Buscar por nome, e-mail ou telefone"
           aria-label="Buscar usuário"
         />
         {busca && (
-          <Button variant="ghost" size="sm" onClick={() => setBusca("")}>Limpar</Button>
+          <Button variant="ghost" className="min-h-11 rounded-full" onClick={() => setBusca("")}>Limpar</Button>
         )}
       </div>
 
-      <div className="flex items-center gap-1.5 flex-wrap text-sm">
-
-        <span className="text-muted-foreground mr-1">Filtrar:</span>
+      <div role="group" aria-label="Filtrar por papel" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         {([
           { v: "todos" as const, label: `Todos (${data?.length ?? 0})` },
           ...ALL_ROLES.map((r) => ({ v: r.value, label: `${r.label} (${data?.filter((u) => u.roles.includes(r.value)).length ?? 0})` })),
@@ -272,21 +271,23 @@ function Usuarios() {
         ]).map((opt) => (
           <button
             key={opt.v}
+            type="button"
+            aria-pressed={filtroRole === opt.v}
             onClick={() => setFiltroRole(opt.v as any)}
-            className={`px-2.5 py-1 rounded-md border text-xs transition-colors ${filtroRole === opt.v ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-muted"}`}
+            className={`min-h-10 shrink-0 whitespace-nowrap rounded-full border-[1.5px] px-4 text-sm transition ${filtroRole === opt.v ? "border-primary bg-primary font-semibold text-primary-foreground" : "border-border bg-card font-medium hover:border-brand-blue-light"}`}
           >
             {opt.label}
           </button>
         ))}
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Mostrando {sorted.length} de {data?.length ?? 0} usuários. Os papéis são cumulativos: marque quantos forem necessários.
+      <p className="text-sm text-muted-foreground">
+        {sorted.length === (data?.length ?? 0) ? `${sorted.length} pessoas na equipe.` : `${sorted.length} de ${data?.length ?? 0} pessoas.`} Marque na linha de cada pessoa os papéis que ela tem.
       </p>
 
-      <div className="rounded-lg border bg-card overflow-x-auto hidden md:block">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/60 border-b text-muted-foreground">
+      <div className="hidden overflow-x-auto rounded-3xl border bg-card md:block">
+          <table className="w-full text-[15px]">
+            <thead className="bg-background text-[13px] text-muted-foreground">
               <tr>
                 {isAdmin && (
                   <th className="text-center px-2 py-2 w-10">
@@ -321,14 +322,14 @@ function Usuarios() {
                 />
               ))}
               {sorted.length === 0 && (
-                <tr><td colSpan={isAdmin ? ALL_ROLES.length + 4 : ALL_ROLES.length + 1} className="text-center py-8 text-muted-foreground">Nenhum usuário encontrado.</td></tr>
+                <tr><td colSpan={isAdmin ? ALL_ROLES.length + 4 : ALL_ROLES.length + 1} className="py-10 text-center text-muted-foreground">Ninguém encontrado com essa busca.</td></tr>
               )}
             </tbody>
           </table>
       </div>
 
       {/* Versão mobile: cartões no lugar da tabela */}
-      <div className="md:hidden space-y-2">
+      <div className="space-y-3 md:hidden">
         {sorted.map((u) => (
           <UserMobileCard
             key={u.id}
@@ -341,9 +342,9 @@ function Usuarios() {
           />
         ))}
         {sorted.length === 0 && (
-          <Card className="p-6 text-center text-sm text-muted-foreground">
-            Nenhum usuário encontrado.
-          </Card>
+          <div className="rounded-3xl border border-dashed bg-card p-8 text-center text-[15px] text-muted-foreground">
+            Ninguém encontrado com essa busca.
+          </div>
         )}
       </div>
 
@@ -382,7 +383,7 @@ function UserRow({ user: u, onToggle, zebra, selected, onSelect, onResetSenha, i
   };
 
   return (
-    <tr className={`border-b last:border-0 ${zebra ? "bg-muted/30" : "bg-card"} ${!u.ativo ? "opacity-60" : ""}`}>
+    <tr className={`border-t transition hover:bg-[#fafcff] ${!u.ativo ? "opacity-60" : ""}`} data-zebra={zebra || undefined}>
       {isAdmin && (
         <td className="text-center px-2 py-2 align-top">
           <Checkbox checked={selected} onCheckedChange={(v) => onSelect(!!v)} />
@@ -391,11 +392,11 @@ function UserRow({ user: u, onToggle, zebra, selected, onSelect, onResetSenha, i
       <td className="px-3 py-2 align-top">
         <div className="font-medium flex items-center gap-2">
           {u.como_chamar || u.nome || "—"}
-          {!u.ativo && <span className="text-[10px] uppercase tracking-wide bg-muted text-muted-foreground border border-border px-1.5 py-0.5 rounded">Inativo</span>}
+          {!u.ativo && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Inativo</span>}
         </div>
         {u.como_chamar && u.nome && <div className="text-xs text-muted-foreground">{u.nome}</div>}
-        <div className="text-xs text-muted-foreground">✉ {u.email}</div>
-        {dn && <div className="text-xs text-muted-foreground">🎂 {dn}</div>}
+        <div className="text-sm text-muted-foreground">{u.email}</div>
+        {dn && <div className="text-sm text-muted-foreground">Nascimento em {dn}</div>}
         <TelefoneEditavel userId={u.id} telefone={u.telefone} />
       </td>
       {ALL_ROLES.map((r) => {
@@ -489,7 +490,7 @@ function UserMobileCard({ user: u, onToggle, selected, onSelect, onResetSenha, i
   };
 
   return (
-    <Card className={`p-3 space-y-3 ${!u.ativo ? "opacity-60" : ""}`}>
+    <Card className={`space-y-3 rounded-3xl p-4 shadow-none ${!u.ativo ? "opacity-60" : ""}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2 min-w-0">
           {isAdmin && (
@@ -498,11 +499,11 @@ function UserMobileCard({ user: u, onToggle, selected, onSelect, onResetSenha, i
           <div className="min-w-0">
             <div className="font-medium flex items-center gap-2 flex-wrap">
               {u.como_chamar || u.nome || "—"}
-              {!u.ativo && <span className="text-[10px] uppercase tracking-wide bg-muted text-muted-foreground border border-border px-1.5 py-0.5 rounded">Inativo</span>}
+              {!u.ativo && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Inativo</span>}
             </div>
             {u.como_chamar && u.nome && <div className="text-xs text-muted-foreground">{u.nome}</div>}
-            <div className="text-xs text-muted-foreground break-all">✉ {u.email}</div>
-            {dn && <div className="text-xs text-muted-foreground">🎂 {dn}</div>}
+            <div className="break-all text-sm text-muted-foreground">{u.email}</div>
+            {dn && <div className="text-sm text-muted-foreground">Nascimento em {dn}</div>}
             <TelefoneEditavel userId={u.id} telefone={u.telefone} />
           </div>
         </div>
@@ -595,7 +596,7 @@ function TelefoneEditavel({ userId, telefone }: { userId: string; telefone: stri
   if (!editing) {
     return (
       <button onClick={() => setEditing(true)} className="text-xs text-muted-foreground hover:text-primary mt-0.5">
-        📞 {telefone ? maskPhone(telefone) : "adicionar telefone"}
+        {telefone ? maskPhone(telefone) : "Adicionar telefone"}
       </button>
     );
   }

@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { diaLabel, type DiaTrabalho } from "@/lib/sessao";
-import { Sparkles, X, UserPlus } from "lucide-react";
+import { Sparkles, X, UserPlus, Plus } from "lucide-react";
 import { CabecalhoPagina } from "@/compartilhado";
 import { criarUsuarioMedium } from "@/lib/macas.functions";
 import { MacaCategoriaTag, type MacaCategoria } from "@/lib/maca-categoria";
@@ -117,38 +117,47 @@ function MacasAdmin() {
         descricao="Configurar cores, nomes e médiuns responsáveis"
         acoes={<NovaMacaButton onCreated={reload} proximoNumero={(macas?.reduce((max, m) => Math.max(max, m.numero), 0) ?? 0) + 1} />}
       />
-      <div className="space-y-6">
+      <div className="space-y-6 font-['DM_Sans',_var(--font-sans)]">
 
       {semMedium.length > 0 && (
-        <div className="rounded-lg border border-amber-300 bg-amber-100 p-3 text-sm text-amber-800">
-          <strong>{semMedium.length} maca{semMedium.length === 1 ? "" : "s"} sem médium atribuído:</strong>{" "}
-          {semMedium.map((m) => `${m.numero} · ${m.nome}`).join(" — ")}
-        </div>
+        <section className="rounded-3xl bg-brand-gold-muted p-5 sm:p-6">
+          <h2 className="font-['Playfair_Display'] text-xl font-bold text-[#6b4600]">
+            {semMedium.length === 1 ? "1 maca sem médium" : `${semMedium.length} macas sem médium`}
+          </h2>
+          <p className="mt-1 text-[15px] text-[#6b4600]">Abra a maca e escolha quem atende nela.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {semMedium.map((m) => (
+              <span key={m.id} className="rounded-full bg-card px-3.5 py-1.5 text-sm font-medium text-[#6b4600]">
+                Maca {m.numero}, {m.nome}
+              </span>
+            ))}
+          </div>
+        </section>
       )}
 
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Input
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
           placeholder="Buscar maca por número ou nome"
           aria-label="Buscar maca"
-          className="sm:max-w-xs"
+          className="h-12 rounded-full bg-card px-5 text-[15px] sm:max-w-sm"
         />
-        <div className="flex gap-1">
+        <div role="group" aria-label="Mostrar" className="flex w-max gap-1 rounded-full border bg-card p-1">
           {([
             ["todas", "Todas"],
             ["sem-medium", "Sem médium"],
             ["inativas", "Inativas"],
           ] as const).map(([v, label]) => (
-            <Button
+            <button
               key={v}
               type="button"
-              size="sm"
-              variant={filtro === v ? "default" : "outline"}
+              aria-pressed={filtro === v}
               onClick={() => setFiltro(v)}
+              className={`min-h-10 whitespace-nowrap rounded-full px-4 text-sm transition ${filtro === v ? "bg-brand-blue-muted font-semibold text-brand-blue-dark" : "font-medium hover:bg-background"}`}
             >
               {label}
-            </Button>
+            </button>
           ))}
         </div>
       </div>
@@ -157,14 +166,14 @@ function MacasAdmin() {
 
 
       {grupos.map((g) => (
-        <section key={g.dia} className="space-y-2">
-          <h2 className="text-lg font-semibold font-['Playfair_Display'] text-foreground">
-            {diaLabel(g.dia)}{" "}
-            <span className="text-sm text-muted-foreground font-normal">
-              ({g.itens.length} maca{g.itens.length === 1 ? "" : "s"})
+        <section key={g.dia} className="space-y-3">
+          <h2 className="flex items-baseline gap-3 font-['Playfair_Display'] text-2xl font-bold text-foreground">
+            {diaLabel(g.dia)}
+            <span className="font-sans text-[15px] font-normal text-muted-foreground">
+              {g.itens.length === 1 ? "1 maca" : `${g.itens.length} macas`}
             </span>
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {g.itens.map((m) => (
               <MacaCard
                 key={m.id}
@@ -175,9 +184,9 @@ function MacasAdmin() {
               />
             ))}
             {g.itens.length === 0 && (
-              <Card className="p-4 text-sm text-muted-foreground">
+              <div className="rounded-3xl border border-dashed bg-card p-6 text-center text-[15px] text-muted-foreground">
                 Nenhuma maca para {diaLabel(g.dia).toLowerCase()}.
-              </Card>
+              </div>
             )}
           </div>
         </section>
@@ -308,41 +317,45 @@ function MacaCard({
   };
 
   return (
-    <Card className="p-4 border-2" style={{ borderColor: maca.cor_hex }}>
-      <div
-        className="rounded h-14 mb-2 flex items-center justify-center text-xl font-bold"
-        style={{
-          backgroundColor: maca.numero === 14 ? "#f5f5f5" : maca.cor_hex,
-          color: maca.numero === 14 ? "#cccccc" : "#ffffff",
-        }}
-      >
-        {maca.numero}
+    <div className={`flex flex-col rounded-3xl border border-t-[6px] bg-card p-5 transition hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(0,60,127,.12)] ${maca.ativa ? "" : "opacity-70"}`} style={{ borderTopColor: maca.cor_hex }}>
+      <div className="flex items-start gap-3">
+        <span
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl font-['Playfair_Display'] text-xl font-bold"
+          style={{
+            backgroundColor: maca.numero === 14 ? "#f5f5f5" : maca.cor_hex,
+            color: maca.numero === 14 ? "#9ca3af" : "#ffffff",
+          }}
+        >
+          {maca.numero}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <strong className="text-base">{maca.nome}</strong>
+            <MacaCategoriaTag numero={maca.numero} categoria={maca.categoria} />
+          </div>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {diaLabel(maca.dia)}, até {maca.lotacao_max} consulentes
+          </p>
+        </div>
+        {!maca.ativa && (
+          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Inativa</span>
+        )}
       </div>
-      <div className="font-medium flex items-center gap-2 flex-wrap">
-        <span>{maca.nome}</span>
-        <MacaCategoriaTag numero={maca.numero} categoria={maca.categoria} />
-      </div>
-      <div className="text-xs text-muted-foreground mt-1">
-        {diaLabel(maca.dia)} · lotação {maca.lotacao_max}
-        {!maca.ativa && " · inativa"}
-      </div>
-      {maca.finalidade && (
-        <div className="text-xs text-primary mt-0.5">Finalidade: {maca.finalidade}</div>
-      )}
-      <div className="mt-2 flex flex-wrap gap-1">
+      {maca.finalidade && <p className="mt-3 text-sm text-foreground">{maca.finalidade}</p>}
+      <div className="mt-4 flex flex-1 flex-wrap content-start gap-1.5">
         {assignedNames.length === 0 ? (
-          <span className="text-xs text-muted-foreground italic">Sem médium atribuído</span>
+          <span className="rounded-full bg-brand-gold-muted px-3 py-1 text-sm font-medium text-[#8a5a00]">Sem médium</span>
         ) : (
           assignedNames.map((n) => (
-            <Badge key={n} variant="outline" className="text-xs gap-1 bg-muted text-foreground border-border">
-              <Sparkles className="h-3 w-3" /> {n}
-            </Badge>
+            <span key={n} className="inline-flex items-center gap-1.5 rounded-full bg-background px-3 py-1 text-sm">
+              <Sparkles className="h-3.5 w-3.5 text-primary" /> {n}
+            </span>
           ))
         )}
       </div>
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (v) { setSelectedMediums(assignedIds); setShowNovoMedium(false); } }}>
         <DialogTrigger asChild>
-          <Button variant="outline" size="sm" className="mt-3 w-full">
+          <Button variant="outline" className="mt-5 min-h-11 w-full rounded-full border-[1.5px] font-semibold hover:border-brand-blue-light hover:bg-brand-blue-muted">
             Editar maca
           </Button>
         </DialogTrigger>
@@ -520,7 +533,7 @@ function MacaCard({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </div>
   );
 }
 
@@ -568,7 +581,7 @@ function NovaMacaButton({ onCreated, proximoNumero }: { onCreated: () => void; p
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (v) reset(); }}>
       <DialogTrigger asChild>
-        <Button>+ Nova maca</Button>
+        <Button className="min-h-11 rounded-full px-5 font-semibold"><Plus className="h-4 w-4" /> Nova maca</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Criar nova maca</DialogTitle></DialogHeader>
