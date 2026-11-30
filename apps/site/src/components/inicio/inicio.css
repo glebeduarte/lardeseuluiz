@@ -337,12 +337,12 @@
 .ini-sempreco--presa { position: sticky; }
 .ini-sempreco__fundo {
   position: relative; isolation: isolate; overflow: hidden; background: var(--ini-azul-escuro); color: #fff;
-  padding: var(--ini-secao) var(--ini-gut) calc(var(--ini-secao) + 32px); transform-origin: 50% 100%; will-change: transform;
+  padding: var(--ini-secao) var(--ini-gut) calc(var(--ini-secao) + 32px); transform-origin: 50% 100%;
 }
 .ini-sempreco__brilho {
   position: absolute; z-index: -1; left: 50%; bottom: -35%; width: min(1100px, 120vw); aspect-ratio: 1; margin-left: max(-550px, -60vw);
   border-radius: 50%; background: radial-gradient(circle, rgb(255 193 22 / .45) 0%, rgb(255 193 22 / .12) 45%, transparent 70%);
-  filter: blur(80px); pointer-events: none;
+  pointer-events: none; will-change: transform;
 }
 .ini-sempreco__conteudo { position: relative; max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(40px, 5vw, 64px); }
 .ini-sempreco__titulo { color: #fff; max-width: 14ch; }

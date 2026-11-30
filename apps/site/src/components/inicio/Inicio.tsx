@@ -662,6 +662,12 @@ function Acoes() {
     const sopa = lista.filter((a) => a.slug === "sopa-solidaria" || /sopa solid/i.test(a.name));
     return [...sopa, ...lista.filter((a) => !sopa.includes(a))];
   }, [lista]);
+  // Os hooks de rolagem precisam do trilho já no DOM, por isso a seção só monta quando há ações.
+  if (acoes.length === 0) return null;
+  return <AcoesConteudo acoes={acoes} />;
+}
+
+function AcoesConteudo({ acoes }: { acoes: Projeto[] }) {
   const reduzir = useReducedMotion();
   const largo = useMidia("(min-width: 1024px)");
   const pinada = largo && !reduzir;
@@ -742,8 +748,6 @@ function Acoes() {
       row.scrollTo({ left: chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: reduzir ? "auto" : "smooth" });
     }
   }, [atual, reduzir]);
-
-  if (acoes.length === 0) return null;
 
   const setas = (classe = "") => (
     <div className={`ini-acoes__setas ${classe}`}>
