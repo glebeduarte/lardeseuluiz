@@ -117,6 +117,19 @@ const irPara = (id: string) => (e: React.MouseEvent) => {
   if (el) rolarPara(el);
 };
 
+// Marca-texto: um fundo dourado a 35% cresce atrás da expressão quando ela entra na tela.
+function Marca({ children }: { children: ReactNode }) {
+  const reduzir = useReducedMotion();
+  return (
+    <span className="ini-marca">
+      <motion.span className="ini-marca__fundo" aria-hidden="true"
+        initial={{ scaleX: reduzir ? 1 : 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true, amount: 1 }}
+        transition={{ duration: reduzir ? 0 : 0.7, delay: reduzir ? 0 : 0.2, ease: EASE }} />
+      {children}
+    </span>
+  );
+}
+
 /* ───────── 1. Abertura ───────── */
 function Abertura({ palestras }: { palestras: Palestra[] }) {
   const situacao = useSituacaoDaCasa(palestras);
@@ -138,7 +151,7 @@ function Abertura({ palestras }: { palestras: Palestra[] }) {
         </div>
         <p className="ini-abertura__frase">
           O Lar de Seu Luiz é uma casa espiritualista na Colônia do Pium, em Nísia Floresta/RN.
-          Acolhimento, passe e estudo para todos, sempre de graça.
+          Acolhimento, passe e estudo para todos, sempre <Marca>de graça</Marca>.
         </p>
         <a href="#semana" onClick={irPara("semana")} className={`ini-agora${aberta ? " ini-agora--aberta" : ""}`}>
           <span className="ini-agora__sol" aria-hidden="true" />
@@ -339,7 +352,7 @@ function PrimeiraVisita() {
             <motion.h2 id="ini-visita-t" className="ini-titulo" {...revelarTitulo}><Linhas texto="Sua primeira visita" /></motion.h2>
             <div>
               <p className="ini-corpo">
-                Todos os atendimentos são gratuitos e abertos a qualquer pessoa, sem distinção de religião, raça ou condição
+                Todos os atendimentos são gratuitos e abertos a qualquer pessoa, <Marca>sem distinção</Marca> de religião, raça ou condição
                 social. É assim que funciona, do portão até a volta para casa.
               </p>
               <Link to="/atendimentos" className="ini-link">Saiba como funciona cada atendimento <ArrowRight size={18} /></Link>

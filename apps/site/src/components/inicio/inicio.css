@@ -594,3 +594,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ini-acao__foto img, .ini-acao__botoes .ini-botao svg { transform: none !important; }
 }
+
+/* Marca-texto */
+.ini-marca { position: relative; isolation: isolate; white-space: nowrap; }
+.ini-marca__fundo { position: absolute; z-index: -1; left: -0.12em; right: -0.12em; bottom: 0.06em; height: 0.6em; border-radius: 3px; background: rgb(255 193 22 / .35); transform-origin: left; }
