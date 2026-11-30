@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue, type Variants } from "framer-motion";
+import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue, type Variants } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
 import { ArrowLeft, ArrowRight, MapPin, MessageCircle, Mail, Instagram, Youtube } from "lucide-react";
-import { hojeISO, MESES, usePalestras, useProjetos, type Palestra } from "@/lib/site-dados";
+import { hojeISO, MESES, usePalestras, useProjetos, type Palestra, type Projeto } from "@/lib/site-dados";
 import { SEMANA, diaDeHojeNoLar, useSituacaoDaCasa, type Trabalho } from "./agenda-casa";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
@@ -534,8 +534,114 @@ function Semana({ palestras }: { palestras: Palestra[] }) {
 }
 
 /* ───────── 5. Ações sociais ───────── */
-// Carrossel Embla: arrastar no computador, swipe no celular. O cartão em foco fica inteiro; os vizinhos
-// ficam em scale 0.94 e opacity 0.6, interpolados pelo progresso da rolagem do carrossel.
+// Computador (≥1024px): a seção fica presa e a rolagem vertical move a fileira de cartões para o lado.
+// Celular e tablet, ou com "reduzir movimento": carrossel Embla com swipe e snap.
+// Nos dois modos, o cartão mais perto do ponto de foco fica inteiro e os vizinhos encolhem (0.94) e esmaecem (0.6).
+
+// O primeiro "número + palavra" do resumo vira o contador do cartão (ex.: "100 sopas por semana").
+function contadorDaAcao(texto: string | null): { valor: number; antes: string; depois: string } | null {
+  const m = texto?.match(/(\d{1,3}(?:\.\d{3})*|\d+)(\s+(?!h\b|min\b|horas?\b)[A-Za-zÀ-ÿ][^.,;:!?]*)/);
+  if (!m || m.index === undefined) return null;
+  const valor = Number(m[1].replace(/\./g, ""));
+  if (!Number.isFinite(valor) || valor === 0) return null;
+  return { valor, antes: "", depois: m[2] };
+}
+
+function Contador({ valor, ativo, de = 0 }: { valor: number; ativo: boolean; de?: number }) {
+  const reduzir = useReducedMotion();
+  const el = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const alvo = el.current;
+    if (!alvo) return;
+    if (reduzir || !ativo) { alvo.textContent = valor.toLocaleString("pt-BR"); return; }
+    const anim = animate(de, valor, { duration: 1.2, ease: EASE, onUpdate: (v) => { alvo.textContent = Math.round(v).toLocaleString("pt-BR"); } });
+    return () => anim.stop();
+  }, [ativo, valor, de, reduzir]);
+  return <span ref={el}>{valor.toLocaleString("pt-BR")}</span>;
+}
+
+const podeHover = () => typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+function CartaoAcao({ a, ativo, voltas }: { a: Projeto; ativo: boolean; voltas: number }) {
+  const reduzir = useReducedMotion();
+  const cartao = useRef<HTMLElement>(null);
+  const foto = useRef<HTMLDivElement>(null);
+  // Tilt 3D: o alvo segue o cursor e uma mola suaviza (stiffness 150, damping 20).
+  const alvoX = useMotionValue(0), alvoY = useMotionValue(0);
+  const rotateX = useSpring(alvoX, { stiffness: 150, damping: 20 });
+  const rotateY = useSpring(alvoY, { stiffness: 150, damping: 20 });
+  const mover = (e: React.PointerEvent<HTMLElement>) => {
+    const el = cartao.current;
+    if (!el || reduzir || e.pointerType !== "mouse" || !podeHover()) return;
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+    alvoY.set((px - 0.5) * 12);
+    alvoX.set((0.5 - py) * 12);
+    el.style.setProperty("--x", `${px * 100}%`);
+    el.style.setProperty("--y", `${py * 100}%`);
+  };
+  const soltar = () => { alvoX.set(0); alvoY.set(0); };
+
+  // Ao virar o cartão em foco, a foto abre do centro e o anel dourado gira 90°.
+  useEffect(() => {
+    if (!ativo || reduzir || !foto.current) return;
+    const anim = animate(foto.current, { clipPath: ["circle(0% at 50% 50%)", "circle(50% at 50% 50%)"] }, { duration: 0.8, ease: EASE });
+    return () => anim.stop();
+  }, [ativo, reduzir]);
+
+  const contador = contadorDaAcao(a.summary ?? a.description);
+  return (
+    <motion.article ref={cartao} className={`ini-acao__cartao${ativo ? " ini-acao__cartao--ativo" : ""}`}
+      style={{ rotateX: reduzir ? 0 : rotateX, rotateY: reduzir ? 0 : rotateY }}
+      onPointerMove={mover} onPointerLeave={soltar}>
+      <div className="ini-acao__sol">
+        <motion.span className="ini-acao__anel" aria-hidden="true" animate={{ rotate: reduzir ? 0 : voltas * 90 }} transition={{ duration: reduzir ? 0 : 1, ease: EASE }} />
+        <div ref={foto} className="ini-acao__foto">
+          <img src={a.cover_url ?? jardim} alt={a.name} width={600} height={600} loading="lazy" draggable={false} />
+        </div>
+      </div>
+      <div className="ini-acao__texto">
+        <h3 className="ini-lead">{a.name}</h3>
+        {contador && (
+          <p className="ini-acao__numero"><strong><Contador valor={contador.valor} ativo={ativo} /></strong>{contador.depois}</p>
+        )}
+        <p>{a.summary ?? a.description}</p>
+        {a.schedule && <p className="ini-acao__quando">{a.schedule}</p>}
+        <div className="ini-acao__botoes">
+          <Link to={`/projetos/${a.slug}`} className="ini-botao">Quero participar <ArrowRight size={18} aria-hidden="true" /></Link>
+          {a.whatsapp_group_url && (
+            <a href={a.whatsapp_group_url} target="_blank" rel="noopener noreferrer" className="ini-botao ini-botao--claro">Grupo no WhatsApp</a>
+          )}
+        </div>
+      </div>
+    </motion.article>
+  );
+}
+
+// Calcula, para cada cartão, a distância até o ponto de foco e aplica scale e opacity direto no DOM (sem re-render).
+// O ponto de foco anda do centro do primeiro cartão (início) até o centro do último (fim).
+function aplicarFoco(viewport: HTMLElement, fileira: HTMLElement, progresso: number, reduzir: boolean) {
+  const cartoes = Array.from(fileira.children) as HTMLElement[];
+  if (!cartoes.length) return 0;
+  const pad = parseFloat(getComputedStyle(viewport).paddingLeft) || 0;
+  const vRect = viewport.getBoundingClientRect();
+  const deslocamento = fileira.getBoundingClientRect().left - vRect.left;
+  const primeiro = cartoes[0], ultimo = cartoes[cartoes.length - 1];
+  const passo = cartoes.length > 1 ? cartoes[1].offsetLeft - primeiro.offsetLeft : primeiro.offsetWidth;
+  const inicio = pad + primeiro.offsetWidth / 2;
+  const fim = Math.max(inicio, vRect.width - pad - ultimo.offsetWidth / 2);
+  const foco = inicio + (fim - inicio) * Math.min(Math.max(progresso, 0), 1);
+  let melhor = 0, menor = Infinity;
+  cartoes.forEach((c, i) => {
+    const centro = deslocamento + c.offsetLeft + c.offsetWidth / 2;
+    const d = Math.min(1, Math.abs(centro - foco) / (passo || 1));
+    if (d < menor) { menor = d; melhor = i; }
+    c.style.transform = reduzir ? "" : `scale(${1 - 0.06 * d})`;
+    c.style.opacity = String(1 - 0.4 * d);
+  });
+  return melhor;
+}
+
 function Acoes() {
   const { data: lista = [] } = useProjetos();
   // A Sopa Solidária abre sempre a faixa; as outras seguem a ordem definida na Governança.
@@ -544,32 +650,76 @@ function Acoes() {
     return [...sopa, ...lista.filter((a) => !sopa.includes(a))];
   }, [lista]);
   const reduzir = useReducedMotion();
-  const [viewport, api] = useEmblaCarousel({ align: "start", containScroll: "trimSnaps", duration: reduzir ? 1 : 25 });
+  const largo = useMidia("(min-width: 1024px)");
+  const pinada = largo && !reduzir;
+  const { revelarTitulo, aparecer } = useEntradas();
   const [atual, setAtual] = useState(0);
-  const { revelarTitulo, abrirFoto, chegarCard, aparecer } = useEntradas();
-
+  // Quantas vezes cada cartão virou o ativo: cada vez, o anel gira mais 90°.
+  const [voltas, setVoltas] = useState<number[]>([]);
   useEffect(() => {
-    if (!api) return;
-    const cartoes = api.slideNodes();
-    const aplicar = () => {
-      const snaps = api.scrollSnapList();
-      const progresso = api.scrollProgress();
-      const passo = snaps.length > 1 ? snaps[1] - snaps[0] : 1;
-      cartoes.forEach((el, i) => {
-        if (reduzir) { el.style.transform = ""; el.style.opacity = i === api.selectedScrollSnap() ? "1" : "0.6"; return; }
-        const snap = snaps[api.internalEngine().slideRegistry.findIndex((g) => g.includes(i))] ?? 0;
-        const d = Math.min(1, Math.abs(snap - progresso) / (passo || 1));
-        el.style.transform = `scale(${1 - 0.06 * d})`;
-        el.style.opacity = String(1 - 0.4 * d);
-      });
-    };
-    const selecionar = () => setAtual(api.selectedScrollSnap());
-    aplicar(); selecionar();
-    api.on("scroll", aplicar).on("reInit", aplicar).on("select", selecionar).on("reInit", selecionar);
-    return () => { api.off("scroll", aplicar).off("reInit", aplicar).off("select", selecionar).off("reInit", selecionar); };
-  }, [api, reduzir, acoes.length]);
+    setVoltas((v) => { const n = [...v]; n[atual] = (n[atual] ?? 0) + 1; return n; });
+  }, [atual]);
 
-  const total = api ? api.scrollSnapList().length : acoes.length;
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const fileira = useRef<HTMLUListElement>(null);
+
+  // ── Modo preso (computador) ──
+  const trilho = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: trilho, offset: ["start start", "end end"] });
+  const [distancia, setDistancia] = useState(0);
+  useEffect(() => {
+    if (!pinada) return;
+    const v = viewportRef.current, f = fileira.current;
+    if (!v || !f) return;
+    const medir = () => {
+      const pad = parseFloat(getComputedStyle(v).paddingLeft) || 0;
+      setDistancia(Math.max(0, f.scrollWidth - (v.clientWidth - pad * 2)));
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(v); ro.observe(f);
+    return () => ro.disconnect();
+  }, [pinada, acoes.length]);
+  const x = useTransform(scrollYProgress, [0, 1], [0, -distancia]);
+  useMotionValueEvent(scrollYProgress, "change", (p) => {
+    if (!pinada || !viewportRef.current || !fileira.current) return;
+    requestAnimationFrame(() => {
+      if (!viewportRef.current || !fileira.current) return;
+      setAtual(aplicarFoco(viewportRef.current, fileira.current, p, false));
+    });
+  });
+
+  // ── Modo carrossel (celular, tablet ou reduzir movimento) ──
+  const [emblaRef, api] = useEmblaCarousel({ align: "start", containScroll: "trimSnaps", duration: reduzir ? 1 : 25, active: !pinada });
+  useEffect(() => {
+    if (!api || pinada) return;
+    const aplicar = () => {
+      if (!viewportRef.current || !fileira.current) return;
+      setAtual(aplicarFoco(viewportRef.current, fileira.current, api.scrollProgress(), !!reduzir));
+    };
+    aplicar();
+    api.on("scroll", aplicar).on("reInit", aplicar).on("select", aplicar);
+    return () => { api.off("scroll", aplicar).off("reInit", aplicar).off("select", aplicar); };
+  }, [api, pinada, reduzir, acoes.length]);
+  const ligarViewport = (el: HTMLDivElement | null) => { viewportRef.current = el; emblaRef(el); };
+
+  // Ao trocar de modo, limpa o que o outro modo deixou nos cartões.
+  useEffect(() => {
+    const f = fileira.current, v = viewportRef.current;
+    if (f && v) setAtual(aplicarFoco(v, f, pinada ? scrollYProgress.get() : api?.scrollProgress() ?? 0, !!reduzir));
+  }, [pinada, api, reduzir, scrollYProgress, acoes.length]);
+
+  const total = acoes.length;
+  const irPara = (i: number) => {
+    const alvo = Math.max(0, Math.min(i, total - 1));
+    if (pinada && trilho.current) {
+      const t = trilho.current;
+      const topo = t.getBoundingClientRect().top + window.scrollY;
+      const curso = t.offsetHeight - window.innerHeight;
+      rolarPara(topo + (total > 1 ? alvo / (total - 1) : 0) * curso);
+    } else api?.scrollTo(alvo, !!reduzir);
+  };
+
   // No celular, a lista de nomes acompanha a ação que está na tela.
   const pontos = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -580,11 +730,18 @@ function Acoes() {
     }
   }, [atual, reduzir]);
 
-  const irPara = (i: number) => api?.scrollTo(Math.max(0, Math.min(i, total - 1)), !!reduzir);
-
   if (acoes.length === 0) return null;
-  return (
-    <section className="ini-acoes" id="acoes" aria-labelledby="ini-acoes-t">
+
+  const setas = (classe = "") => (
+    <div className={`ini-acoes__setas ${classe}`}>
+      <button type="button" onClick={() => irPara(atual - 1)} disabled={atual === 0} aria-label="Ação anterior"><ArrowLeft size={22} /></button>
+      {classe && <span>{atual + 1} de {total}</span>}
+      <button type="button" onClick={() => irPara(atual + 1)} disabled={atual >= total - 1} aria-label="Próxima ação"><ArrowRight size={22} /></button>
+    </div>
+  );
+
+  const conteudo = (
+    <>
       <div className="ini-acoes__cabeca">
         <div>
           <motion.h2 id="ini-acoes-t" className="ini-titulo" {...revelarTitulo}><Linhas texto="Ações sociais" /></motion.h2>
@@ -592,44 +749,30 @@ function Acoes() {
             Toda a arrecadação volta para a comunidade. Escolha uma ação, entre no grupo e venha ajudar.
           </motion.p>
         </div>
-        <div className="ini-acoes__setas">
-          <button type="button" onClick={() => api?.scrollPrev(!!reduzir)} disabled={atual === 0} aria-label="Ação anterior"><ArrowLeft size={22} /></button>
-          <button type="button" onClick={() => api?.scrollNext(!!reduzir)} disabled={atual >= total - 1} aria-label="Próxima ação"><ArrowRight size={22} /></button>
-        </div>
+        {setas()}
       </div>
 
-      <div ref={viewport} className="ini-acoes__viewport">
-        <ul className="ini-acoes__faixa" aria-label="Ações sociais do Lar">
+      <div ref={ligarViewport} className={`ini-acoes__viewport${pinada ? " ini-acoes__viewport--pinada" : ""}`}>
+        <motion.ul ref={fileira} className="ini-acoes__faixa" aria-label="Ações sociais do Lar" style={pinada ? { x } : undefined}>
           {acoes.map((a, i) => (
-            <li key={a.id} className={`ini-acao${i === atual ? " ini-acao--atual" : ""}`}>
-              <motion.div className="ini-acao__sol" {...abrirFoto}>
-                <img src={a.cover_url ?? jardim} alt={a.name} width={600} height={600} loading="lazy" draggable={false} />
-              </motion.div>
-              <div className="ini-acao__texto">
-                <h3 className="ini-lead">{a.name}</h3>
-                <p>{a.summary ?? a.description}</p>
-                {a.schedule && <p className="ini-acao__quando">{a.schedule}</p>}
-                <div className="ini-acao__botoes">
-                  <Link to={`/projetos/${a.slug}`} className="ini-botao">Quero participar</Link>
-                  {a.whatsapp_group_url && (
-                    <a href={a.whatsapp_group_url} target="_blank" rel="noopener noreferrer" className="ini-botao ini-botao--claro">Grupo no WhatsApp</a>
-                  )}
-                </div>
-              </div>
+            <li key={a.id} className="ini-acao">
+              <CartaoAcao a={a} ativo={i === atual} voltas={voltas[i] ?? 0} />
             </li>
           ))}
-        </ul>
+        </motion.ul>
       </div>
 
-      <div className="ini-acoes__setas ini-acoes__setas--baixo">
-        <button type="button" onClick={() => api?.scrollPrev(!!reduzir)} disabled={atual === 0} aria-label="Ação anterior"><ArrowLeft size={22} /></button>
-        <span>{atual + 1} de {total}</span>
-        <button type="button" onClick={() => api?.scrollNext(!!reduzir)} disabled={atual >= total - 1} aria-label="Próxima ação"><ArrowRight size={22} /></button>
-      </div>
+      {pinada && (
+        <div className="ini-acoes__progresso" aria-hidden="true">
+          <motion.span style={{ scaleX: scrollYProgress }} />
+        </div>
+      )}
+
+      {setas("ini-acoes__setas--baixo")}
 
       <div ref={pontos} className="ini-acoes__pontos" role="tablist" aria-label="Escolher ação">
         {acoes.map((a, i) => {
-          const ativa = i === Math.min(atual, acoes.length - 1);
+          const ativa = i === atual;
           return (
             <button key={a.id} type="button" role="tab" aria-selected={ativa} aria-label={a.name}
               className={ativa ? "ativo" : ""} onClick={() => irPara(i)}>
@@ -642,6 +785,16 @@ function Acoes() {
           );
         })}
       </div>
+    </>
+  );
+
+  return (
+    <section className={`ini-acoes${pinada ? " ini-acoes--pinada" : ""}`} id="acoes" aria-labelledby="ini-acoes-t">
+      {pinada ? (
+        <div ref={trilho} className="ini-acoes__trilho" style={{ height: `${Math.max(total * 70, 100)}vh` }}>
+          <div className="ini-acoes__palco">{conteudo}</div>
+        </div>
+      ) : conteudo}
     </section>
   );
 }
