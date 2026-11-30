@@ -79,7 +79,7 @@ function Arquivo({ documentos }: { documentos?: Doc[] }) {
   if (documentos.length === 0) {
     const previstos = [
       { t: "Estatuto Social", d: "Aprovado na Assembleia Geral de constituição", tipo: "Estatuto" },
-      { t: "Ata da Assembleia Geral de Constituição", d: "Fundação do Lar de Seu Luiz, em 12 de setembro de 2025", tipo: "Ata" },
+      { t: "Ata da Assembleia Geral de Constituição", d: "Constituição da associação Lar de Seu Luiz, em 12 de setembro de 2025", tipo: "Ata" },
       { t: "Relatórios financeiros", d: "Entradas, saídas e saldo de cada período, depois de aprovados", tipo: "Relatório" },
     ];
     return (
@@ -141,7 +141,7 @@ const ACasa = () => {
       intro="Organização religiosa sem fins lucrativos, mantida pelo trabalho voluntário. Aqui você conhece nossa história, como a casa se organiza e onde estão os documentos públicos.">
 
       <Secao titulo="Quem somos" fundo="papel" intro={<>
-        <p>Fundado em 12 de setembro de 2025, o Lar de Seu Luiz é uma organização religiosa sem fins lucrativos, registrada em cartório, com CNPJ e Estatuto Social aprovado em Assembleia Geral, na Colônia do Pium, em Nísia Floresta/RN.</p>
+        <p>Fundado em 13 de maio de 2021, o Lar de Seu Luiz é uma organização religiosa sem fins lucrativos, registrada em cartório, com CNPJ e Estatuto Social aprovado em Assembleia Geral, na Colônia do Pium, em Nísia Floresta/RN.</p>
         <p>Nenhum dirigente recebe remuneração: todo recurso vai para os objetivos da instituição. Não nos envolvemos em questões ideológicas ou político-partidárias.</p>
       </>}>
         <motion.blockquote className="ini-casa__frase" style={{ color: "var(--ini-azul-escuro)", maxWidth: "52ch", fontSize: 24 }} {...surgir()}>
