@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@400;600;700;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -1367,8 +1367,9 @@
   padding: 0 clamp(20px, 5vw, 80px);
   height: 68px;
   display: flex; align-items: center; justify-content: space-between;
-  transition: background .4s var(--ease), box-shadow .4s var(--ease);
+  transition: background .4s var(--ease), box-shadow .4s var(--ease), height .2s var(--ease);
 }
+.site-nav--compacta { height: 60px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .site-nav--scrolled {
   background: hsl(0 0% 100% / 0.96);
   backdrop-filter: blur(16px);
