@@ -367,9 +367,9 @@
 @media (max-width: 767px) {
   .ini-sempreco__fatos { grid-template-columns: 1fr; }
   .ini-sempreco__foto { width: 72px; }
-  .ini-sempreco__foto--1 { top: 2.5%; left: 4%; }
-  .ini-sempreco__foto--2 { top: 3.5%; right: 4%; }
-  .ini-sempreco__titulo { margin-top: 56px; }
+  .ini-sempreco__foto--1 { top: 40px; left: 6%; }
+  .ini-sempreco__foto--2 { top: 56px; right: 6%; }
+  .ini-sempreco__titulo { margin-top: 120px; }
 }
 
 /* ───────── 9. Visite ───────── */
