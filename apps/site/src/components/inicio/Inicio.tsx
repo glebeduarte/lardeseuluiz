@@ -1032,8 +1032,8 @@ function Visite({ secao }: { secao: React.RefObject<HTMLElement> }) {
           <p className="ini-cupom__horas">Terças às 14h, sextas às 15h30 e sábados alternados às 14h30.</p>
         </div>
         <div className="ini-cupom__dir">
-          <Linha href={MAPA} externo icone={<MapPin size={20} />}>Abrir o caminho no mapa</Linha>
-          <Linha href={WHATS} externo icone={<MessageCircle size={20} />}>WhatsApp (84) 99143-2639</Linha>
+          <Linha href={MAPA} externo icone={<MapPin size={20} className="ini-icone-mapa" />}>Abrir o caminho no mapa</Linha>
+          <Linha href={WHATS} externo icone={<MessageCircle size={20} className="ini-icone-whats" />}>WhatsApp (84) 99143-2639</Linha>
           <Linha href="mailto:contato@lardeseuluiz.com.br" icone={<Mail size={20} />}>contato@lardeseuluiz.com.br</Linha>
           <div className="ini-cupom__redes">
             <a href="https://www.instagram.com/lardeseuluiz/" target="_blank" rel="noopener noreferrer"><Instagram size={20} /> Instagram</a>
