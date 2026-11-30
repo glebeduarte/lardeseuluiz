@@ -333,8 +333,50 @@
 .ini-casa__frase { margin: 0; font-family: var(--font-display); font-size: var(--ini-lead); font-style: italic; line-height: 1.3; color: #fff; }
 .ini-casa__frase cite { display: block; margin-top: 10px; font-style: normal; font-family: var(--font-body); font-size: 16px; color: #cfeae8; }
 
+/* ───────── 8. Uma casa sem preço (full-bleed) ───────── */
+.ini-sempreco { position: relative; z-index: 0; overflow: clip; margin-top: var(--ini-secao); }
+.ini-sempreco--presa { position: sticky; }
+.ini-sempreco__fundo {
+  position: relative; isolation: isolate; overflow: hidden; background: var(--ini-azul-escuro); color: #fff;
+  padding: var(--ini-secao) var(--ini-gut) calc(var(--ini-secao) + 32px); transform-origin: 50% 100%; will-change: transform;
+}
+.ini-sempreco__brilho {
+  position: absolute; z-index: -1; left: 50%; bottom: -35%; width: min(1100px, 120vw); aspect-ratio: 1; margin-left: max(-550px, -60vw);
+  border-radius: 50%; background: radial-gradient(circle, rgb(255 193 22 / .45) 0%, rgb(255 193 22 / .12) 45%, transparent 70%);
+  filter: blur(80px); pointer-events: none;
+}
+.ini-sempreco__conteudo { position: relative; max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(40px, 5vw, 64px); }
+.ini-sempreco__titulo { color: #fff; max-width: 14ch; }
+.ini-sempreco__fatos { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; text-align: left; }
+.ini-fato {
+  display: flex; flex-direction: column; gap: 10px; padding: 28px; border-radius: var(--ini-raio);
+  background: rgb(255 255 255 / .08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); color: #fff; outline: none; will-change: transform;
+}
+.ini-fato:focus-visible { box-shadow: inset 0 0 0 2px var(--ini-ouro); }
+.ini-fato__rotulo { font-size: var(--ini-small); font-weight: 600; color: #c9d9ee; text-transform: uppercase; letter-spacing: .06em; }
+.ini-fato__valor { font-family: var(--font-display); font-size: clamp(30px, 3.2vw, 46px); line-height: 1.05; color: var(--ini-ouro); font-variant-numeric: tabular-nums; }
+.ini-fato p { color: #e6eefa; font-size: 16px; line-height: 1.55; }
+.ini-sempreco__frase { margin: 0; max-width: 30ch; font-family: "Playfair Display", var(--font-display); font-style: italic; font-size: var(--ini-lead); line-height: 1.3; color: var(--ini-ouro); }
+.ini-sempreco__frase cite { display: block; margin-top: 12px; font-style: normal; font-family: var(--font-body); font-size: 16px; color: #e6eefa; }
+.ini-sempreco__foto { position: absolute; z-index: 0; width: clamp(96px, 11vw, 168px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 6px rgb(255 193 22 / .9); will-change: transform; }
+.ini-sempreco__foto img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s cubic-bezier(.22,1,.36,1); }
+.ini-sempreco__foto--1 { top: 8%; left: 5%; }
+.ini-sempreco__foto--2 { top: 14%; right: 6%; }
+.ini-sempreco__foto--3 { bottom: 14%; left: 8%; width: clamp(80px, 8vw, 128px); }
+.ini-sempreco__foto--4 { bottom: 10%; right: 9%; width: clamp(80px, 9vw, 136px); }
+@media (max-width: 1100px) { .ini-sempreco__foto--3, .ini-sempreco__foto--4 { display: none; } }
+@media (max-width: 767px) {
+  .ini-sempreco__fatos { grid-template-columns: 1fr; }
+  .ini-sempreco__foto { width: 72px; }
+  .ini-sempreco__foto--1 { top: 2.5%; left: 4%; }
+  .ini-sempreco__foto--2 { top: 3.5%; right: 4%; }
+  .ini-sempreco__titulo { margin-top: 56px; }
+}
+
 /* ───────── 9. Visite ───────── */
 .ini-visite { padding: var(--ini-secao) var(--ini-gut) 72px; }
+/* Sobe por cima da seção anterior como um cartão empilhado. */
+.ini--home .ini-visite { position: relative; z-index: 1; margin-top: -32px; background: var(--ini-chao); border-radius: 32px 32px 0 0; }
 .ini-cupom {
   --furo: 30px;
   background: var(--ini-azul); color: #fff; border-radius: var(--ini-raio);

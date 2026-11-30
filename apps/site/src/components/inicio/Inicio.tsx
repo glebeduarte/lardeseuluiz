@@ -895,35 +895,112 @@ function Voluntariar() {
 }
 
 /* ───────── 8. A casa ───────── */
-function ACasa() {
-  const { revelarTitulo, abrirFoto, chegarCard, aparecer } = useEntradas();
+// Texto que acende palavra por palavra conforme a rolagem (opacity 0.25 → 1). Com "reduzir movimento", fica aceso.
+function PalavraScrub({ progresso, i, n, children }: { progresso: MotionValue<number>; i: number; n: number; children: ReactNode }) {
+  const opacity = useTransform(progresso, [i / n, (i + 1) / n], [0.25, 1]);
+  return <motion.span style={{ opacity }}>{children}</motion.span>;
+}
+
+function TextoScrub({ texto }: { texto: string }) {
+  const reduzir = useReducedMotion();
+  const ref = useRef<HTMLSpanElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 50%"] });
+  const progresso = useTransform(scrollYProgress, (v) => (reduzir ? 1 : v));
+  const palavras = texto.split(" ");
   return (
-    <section className="ini-casa" aria-labelledby="ini-casa-t">
-      <motion.div className="ini-casa__painel" {...chegarCard}>
-        <div className="ini-casa__esq">
-          <motion.h2 id="ini-casa-t" className="ini-display ini-display--menor" {...revelarTitulo}><Linhas texto="Uma casa sem preço" /></motion.h2>
-          <motion.div className="ini-casa__foto" {...abrirFoto}>
-            <img src="/imagens/saude-lar-event.jpg" alt="Voluntárias atendendo moradores na ação Saúde no Lar" width={1024} height={768} loading="lazy" />
-          </motion.div>
-        </div>
-        <div className="ini-casa__dir">
-          <motion.div {...aparecer(0.1)}>
-            <h3 className="ini-lead">Quem somos</h3>
-            <p className="ini-corpo">
-              Fundado em 12 de setembro de 2025, o Lar de Seu Luiz é uma organização religiosa sem fins lucrativos, com
-              CNPJ e Estatuto Social aprovado em Assembleia Geral.
-            </p>
-          </motion.div>
-          <motion.div {...aparecer(0.2)}>
-            <h3 className="ini-lead">Como cuidamos</h3>
-            <p className="ini-corpo">
-              Nenhum dirigente recebe salário: todo recurso vai para a casa e para a comunidade. Atendemos a todos, sem
-              distinção de raça, cor, credo ou classe, e prestamos contas em assembleias abertas.
-            </p>
-          </motion.div>
-          <motion.blockquote className="ini-casa__frase" {...aparecer(0.3)}>
-            “Fora da caridade não há salvação.” <cite>Allan Kardec</cite>
-          </motion.blockquote>
+    <span ref={ref}>
+      {palavras.map((p, i) => (
+        <span key={i}>{i > 0 && " "}<PalavraScrub progresso={progresso} i={i} n={palavras.length}>{p}</PalavraScrub></span>
+      ))}
+    </span>
+  );
+}
+
+const FATOS = [
+  { id: "fundada", rotulo: "Fundada em", valor: "12/09/2025", texto: "Organização religiosa sem fins lucrativos, com CNPJ e Estatuto Social aprovado em Assembleia Geral." },
+  { id: "salarios", rotulo: "Dirigentes com salário", valor: 0, texto: "Nenhum dirigente recebe salário. Todo recurso vai para a casa e para a comunidade." },
+  { id: "contas", rotulo: "Contas abertas", valor: "em assembleia", texto: "Atendemos a todos, sem distinção, e prestamos contas em assembleias abertas." },
+];
+// Os cartões começam empilhados no centro, em leque (-8°, 0°, 8°), e se abrem até a posição final.
+const LEQUE = { x: ["calc(100% + 20px)", "0%", "calc(-100% - 20px)"], rotate: [-8, 0, 8], final: [-2, 0, 2] };
+
+const FOTOS_CASA = [
+  { src: jardim, alt: "O jardim do Lar de Seu Luiz", classe: "ini-sempreco__foto--1", faixa: [-40, 40] },
+  { src: "/imagens/saude-lar-event.jpg", alt: "Voluntárias na ação Saúde no Lar", classe: "ini-sempreco__foto--2", faixa: [30, -30] },
+  { src: "/imagens/sopa-solidaria.jpg", alt: "A Sopa Solidária do Lar", classe: "ini-sempreco__foto--3", faixa: [-20, 20] },
+  { src: "/imagens/dia-criancas-event.jpg", alt: "Crianças no Dia das Crianças", classe: "ini-sempreco__foto--4", faixa: [40, -40] },
+];
+
+function FotoCasa({ progresso, f }: { progresso: MotionValue<number>; f: (typeof FOTOS_CASA)[number] }) {
+  const reduzir = useReducedMotion();
+  const y = useTransform(progresso, [0, 1], f.faixa);
+  return (
+    <motion.div className={`ini-sempreco__foto ${f.classe}`} style={{ y: reduzir ? 0 : y }}>
+      <img src={f.src} alt={f.alt} width={240} height={240} loading="lazy" />
+    </motion.div>
+  );
+}
+
+function CartaoFato({ f, i, leque }: { f: (typeof FATOS)[number]; i: number; leque: boolean }) {
+  const reduzir = useReducedMotion();
+  const ref = useRef<HTMLElement>(null);
+  const [visto, setVisto] = useState(false);
+  const animar = leque && !reduzir;
+  const variantes: Variants = {
+    oculto: animar ? { x: LEQUE.x[i], rotate: LEQUE.rotate[i], opacity: 0 } : { opacity: reduzir ? 1 : 0 },
+    visivel: { x: "0%", rotate: animar ? LEQUE.final[i] : 0, opacity: 1, transition: { duration: reduzir ? 0 : 0.8, delay: reduzir ? 0 : 0.1 + i * 0.05, ease: EASE } },
+  };
+  const destaque = reduzir ? {} : { y: -6, rotate: 0, transition: { duration: 0.25, ease: EASE } };
+  return (
+    <motion.article ref={ref} tabIndex={0} className="ini-fato" style={{ zIndex: i === 1 ? 2 : 1 }}
+      variants={variantes} initial="oculto" whileInView="visivel" viewport={VIEWPORT}
+      onViewportEnter={() => setVisto(true)} whileHover={destaque} whileFocus={destaque}>
+      <span className="ini-fato__rotulo">{f.rotulo}</span>
+      <strong className="ini-fato__valor">
+        {typeof f.valor === "number" ? <Contador valor={f.valor} de={1} ativo={visto} /> : f.valor}
+      </strong>
+      <p>{f.texto}</p>
+    </motion.article>
+  );
+}
+
+function ACasa({ visite }: { visite: React.RefObject<HTMLElement> }) {
+  const reduzir = useReducedMotion();
+  const leque = useMidia("(min-width: 768px)");
+  const secao = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: secao, offset: ["start end", "end start"] });
+  // Brilho dourado subindo do rodapé, mais devagar que a página.
+  const yBrilho = useTransform(scrollYProgress, [0, 1], ["25%", "-15%"]);
+  // Enquanto a seção "Venha nos visitar" sobe por cima, esta recua para 0.96.
+  const { scrollYProgress: cobertura } = useScroll({ target: visite, offset: ["start end", "start start"] });
+  const escala = useTransform(cobertura, [0, 1], [1, 0.96]);
+  // Presa pelo pé: o topo fica em (altura da janela - altura da seção), para a seção inteira passar antes de parar.
+  const [topo, setTopo] = useState(0);
+  useEffect(() => {
+    const el = secao.current;
+    if (!el || reduzir) return;
+    const medir = () => setTopo(Math.min(0, window.innerHeight - el.offsetHeight));
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    window.addEventListener("resize", medir);
+    return () => { ro.disconnect(); window.removeEventListener("resize", medir); };
+  }, [reduzir]);
+
+  return (
+    <section ref={secao} className={`ini-sempreco${reduzir ? "" : " ini-sempreco--presa"}`} style={reduzir ? undefined : { top: topo }} aria-labelledby="ini-casa-t">
+      <motion.div className="ini-sempreco__fundo" style={{ scale: reduzir ? 1 : escala }}>
+        <motion.span className="ini-sempreco__brilho" aria-hidden="true" style={{ y: reduzir ? 0 : yBrilho }} />
+        {FOTOS_CASA.map((f) => <FotoCasa key={f.classe} progresso={scrollYProgress} f={f} />)}
+        <div className="ini-sempreco__conteudo">
+          <h2 id="ini-casa-t" className="ini-display ini-sempreco__titulo"><TextoScrub texto="Uma casa sem preço." /></h2>
+          <div className="ini-sempreco__fatos">
+            {FATOS.map((f, i) => <CartaoFato key={f.id} f={f} i={i} leque={leque} />)}
+          </div>
+          <blockquote className="ini-sempreco__frase">
+            <TextoScrub texto="“Fora da caridade não há salvação.”" />
+            <cite>Allan Kardec</cite>
+          </blockquote>
           <Link to="/a-casa" className="ini-botao ini-botao--ouro">Conhecer a casa</Link>
         </div>
       </motion.div>
@@ -938,10 +1015,10 @@ const Linha = ({ href, icone, children, externo }: { href: string; icone: ReactN
   </a>
 );
 
-function Visite() {
-  const { revelarTitulo, abrirFoto, chegarCard, aparecer } = useEntradas();
+function Visite({ secao }: { secao: React.RefObject<HTMLElement> }) {
+  const { revelarTitulo, abrirFoto, chegarCard } = useEntradas();
   return (
-    <section className="ini-visite" id="visite" aria-labelledby="ini-visite-t">
+    <section ref={secao} className="ini-visite" id="visite" aria-labelledby="ini-visite-t">
       <motion.div className="ini-cupom" {...chegarCard}>
         <div className="ini-cupom__esq">
           <motion.h2 id="ini-visite-t" className="ini-titulo" {...revelarTitulo}><Linhas texto="Venha nos visitar" /></motion.h2>
@@ -996,6 +1073,7 @@ export default function Inicio() {
   const { data: palestras = [] } = usePalestras({ desde: hojeISO(), limite: 12 });
   const lista = useMemo(() => palestras, [palestras]);
   useRolagemSuave();
+  const visiteRef = useRef<HTMLElement>(null);
   // Links como /#acoes, vindos de outras páginas, rolam até a seção certa.
   useEffect(() => {
     const id = window.location.hash.slice(1);
@@ -1012,8 +1090,8 @@ export default function Inicio() {
       <Acoes />
       <Estudos />
       <Voluntariar />
-      <ACasa />
-      <Visite />
+      <ACasa visite={visiteRef} />
+      <Visite secao={visiteRef} />
     </main>
   );
 }
