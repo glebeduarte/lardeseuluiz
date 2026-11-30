@@ -934,7 +934,7 @@ function TextoScrub({ texto }: { texto: string }) {
 }
 
 const FATOS = [
-  { id: "fundada", rotulo: "Fundada em", valor: "12/09/2025", texto: "Organização religiosa sem fins lucrativos, com CNPJ e Estatuto Social aprovado em Assembleia Geral." },
+  { id: "fundada", rotulo: "Fundada em", valor: "13/05/2021", texto: "Organização religiosa sem fins lucrativos, com CNPJ e Estatuto Social aprovado em Assembleia Geral." },
   { id: "salarios", rotulo: "Dirigentes com salário", valor: 0, texto: "Nenhum dirigente recebe salário. Todo recurso vai para a casa e para a comunidade." },
   { id: "contas", rotulo: "Contas abertas", valor: "em assembleia", texto: "Atendemos a todos, sem distinção, e prestamos contas em assembleias abertas." },
 ];

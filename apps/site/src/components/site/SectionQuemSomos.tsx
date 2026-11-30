@@ -8,7 +8,7 @@ const SectionQuemSomos = () => (
         Um lar de <em>acolhimento</em> e fraternidade
       </h2>
       <p className="site-section__lead">
-        Fundado em 2025, o Lar de Seu Luiz é um centro espírita dedicado ao
+        Fundado em 2021, o Lar de Seu Luiz é um centro espírita dedicado ao
         estudo da Doutrina Espírita, à prática da caridade e ao desenvolvimento
         espiritual de todos os que buscam a luz do conhecimento e do amor.
       </p>

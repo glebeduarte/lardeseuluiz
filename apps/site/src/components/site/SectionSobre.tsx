@@ -37,7 +37,7 @@ const SectionSobre = () => (
         {/* Coluna A — Texto + Dados */}
         <motion.div {...reveal()}>
           <p className="site-sobre__text">
-            Fundado em <strong>12 de setembro de 2025</strong>, o Lar de Seu Luiz é uma organização religiosa sem fins
+            Fundado em <strong>13 de maio de 2021</strong>, o Lar de Seu Luiz é uma organização religiosa sem fins
             lucrativos, registrada em cartório, com CNPJ e Estatuto Social aprovado em Assembleia Geral. Localizado na{" "}
             <strong>Colônia do Pium, Nísia Floresta/RN</strong>.
           </p>
