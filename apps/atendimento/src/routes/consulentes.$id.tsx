@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertTriangle, ArrowRightLeft, Check, ChevronDown } from "lucide-react";
+import { AlertTriangle, ArrowRightLeft, Check, ChevronDown, MinusCircle } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import { CabecalhoPagina } from "@/compartilhado";
@@ -19,6 +19,7 @@ import { ConsulenteObservacoes } from "@/components/ConsulenteObservacoes";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import { TransferirMacaDialog } from "@/components/TransferirMacaDialog";
+import { RemoverMacaDialog } from "@/components/RemoverMacaDialog";
 
 export const Route = createFileRoute("/consulentes/$id")({
   component: () => (
@@ -107,6 +108,7 @@ function Ficha() {
   const confirm = useConfirm();
   const [enviando, setEnviando] = useState<Acao | null>(null);
   const [transferindo, setTransferindo] = useState(false);
+  const [removendo, setRemovendo] = useState(false);
 
   const { data: c } = useQuery({
     queryKey: ["consulente-full", id],
@@ -332,6 +334,10 @@ function Ficha() {
         <Button key="transferir" variant="outline" disabled={!!enviando} onClick={() => setTransferindo(true)}>
           <ArrowRightLeft className="mr-1.5 h-4 w-4" /> Transferir de maca
         </Button>,
+     
+        <Button key="remover" variant="outline" className="text-destructive" disabled={!!enviando} onClick={() => setRemovendo(true)}>
+          <MinusCircle className="mr-1.5 h-4 w-4" /> Remover de uma maca
+        </Button>,
       );
       if (isMedium || isDialogador) botoes.push(<Prorrogar key="prorrogar" desabilitado={!!enviando} aoConfirmar={(n) => executar("prorrogar", null, n)} />);
       if (isDialogador) botoes.push(
@@ -417,6 +423,17 @@ function Ficha() {
           aberto={transferindo}
           aoFechar={() => setTransferindo(false)}
           consulenteId={id}
+          consulenteNome={c.nome}
+          ativas={ativas.map((a) => ({
+            designacaoId: a.id, macaId: a.maca_id, numero: a.macas?.numero ?? 0, nome: a.macas?.nome ?? "Maca",
+            cor_hex: a.macas?.cor_hex ?? "#888", feitas: a.sessoes_realizadas, totais: a.sessoes_totais,
+          }))}
+          aoConcluir={atualizar}
+        />
+
+        <RemoverMacaDialog
+          aberto={removendo}
+          aoFechar={() => setRemovendo(false)}
           consulenteNome={c.nome}
           ativas={ativas.map((a) => ({
             designacaoId: a.id, macaId: a.maca_id, numero: a.macas?.numero ?? 0, nome: a.macas?.nome ?? "Maca",
