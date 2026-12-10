@@ -130,6 +130,11 @@
       "source": "/presenca/:token",
       "destination": "/formacao/presenca/:token",
       "permanent": false
+    },
+    {
+      "source": "/projetos/natal-das-criancas",
+      "destination": "/projetos/natal-do-lar",
+      "permanent": true
     }
   ],
   "installCommand": "npm run install:apps"
