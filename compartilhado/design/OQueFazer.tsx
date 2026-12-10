@@ -45,7 +45,7 @@ export const ATIVIDADES: AtividadeLsl[] = [
   { id: "dados", rotulo: "Atualizar meus dados", ajuda: "Telefone, endereço, foto e aniversário", href: "/app/perfil?aba=dados", grupo: "Para mim", cor: "cinza", icone: UserRound, palavras: "perfil telefone foto endereço senha dados" },
   { id: "frequencia", rotulo: "Ver minha frequência", ajuda: "Presenças nas aulas dos cursos", href: "/formacao/minha-frequencia", grupo: "Para mim", cor: "verde", icone: ClipboardList, palavras: "presença falta frequência" },
   { id: "agenda", rotulo: "Ver a agenda da casa", ajuda: "Palestras e trabalhos da semana", href: "/agenda", grupo: "Para mim", cor: "azul", icone: CalendarDays, palavras: "agenda palestra horário semana" },
-  { id: "acoes-site", rotulo: "Participar de uma ação social", ajuda: "Sopa Solidária, Natal das Crianças e outras", href: "/#acoes", grupo: "Para mim", cor: "laranja", icone: HeartHandshake, palavras: "ação social participar ajudar sopa natal feijoada" },
+  { id: "acoes-site", rotulo: "Participar de uma ação social", ajuda: "Sopa Solidária, Natal do Lar e outras", href: "/#acoes", grupo: "Para mim", cor: "laranja", icone: HeartHandshake, palavras: "ação social participar ajudar sopa natal feijoada" },
   { id: "biblioteca", rotulo: "Abrir a biblioteca", ajuda: "Livros e materiais de estudo", href: "/formacao/biblioteca", grupo: "Nos cursos", cor: "verde", icone: Library, palavras: "livro biblioteca material" },
   { id: "explorar", rotulo: "Me inscrever num curso", ajuda: "Veja os cursos com inscrição aberta", href: "/formacao/explore", grupo: "Nos cursos", cor: "verde", icone: BookOpen, palavras: "inscrição novo curso matrícula" },
 
