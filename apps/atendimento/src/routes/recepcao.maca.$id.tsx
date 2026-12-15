@@ -175,7 +175,19 @@ function MacaRecepcao() {
                   <div className="font-medium flex items-center gap-2 flex-wrap">
                     <span>
                       {inativo && <span className="text-muted-foreground">[inativo] </span>}
-                      {c?.nome}
+                      {/* A ficha só abre para quem tem acesso a ela (dialogador e admin); o acolhimento vê só o nome. */}
+                      {isDialogador && c?.id ? (
+                        <Link
+                          to="/consulentes/$id"
+                          params={{ id: c.id }}
+                          className="text-primary underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
+                          title="Abrir ficha do consulente"
+                        >
+                          {c.nome}
+                        </Link>
+                      ) : (
+                        c?.nome
+                      )}
                       {inativo && <span className="text-muted-foreground"> *</span>}
                     </span>
                     {c?.ideias_suicidas && (
